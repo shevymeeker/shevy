@@ -1,0 +1,1401 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>BuildTree PWA — Recursive Construction Estimator</title>
+
+    <!-- PWA & Installability Metadata (MDN Standards + Cross-Platform Support) -->
+    <meta name="description" content="Ultra-compact recursive construction cost estimator with infinite task breakdown, live financial rollups, IndexedDB offline storage, and printable client bid sheets.">
+    <meta name="theme-color" content="#0f172a" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" content="#020617" media="(prefers-color-scheme: dark)">
+    <meta name="application-name" content="BuildTree">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="BuildTree">
+
+    <!-- Web App Manifest & Icons -->
+    <link rel="manifest" href="./manifest.json">
+    <link rel="icon" type="image/svg+xml" href="./icon.svg">
+    <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
+    <link rel="apple-touch-icon" sizes="192x192" href="./icon-192.png">
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8fafc;
+            color: #0f172a;
+        }
+        .mono {
+            font-family: 'JetBrains Mono', monospace;
+            font-variant-numeric: tabular-nums;
+        }
+        /* Custom ultra-compact scrollbars */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 3px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+        /* Tree guide lines */
+        .tree-line {
+            position: relative;
+        }
+        .tree-line::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            left: -10px;
+            width: 1px;
+            background-color: #e2e8f0;
+        }
+        /* Standalone PWA safe-area spacing for iOS/Android notches */
+        @media (display-mode: standalone) {
+            header {
+                padding-top: env(safe-area-inset-top);
+            }
+        }
+        /* Window Controls Overlay (Desktop PWA Titlebar Integration) */
+        @media (display-mode: window-controls-overlay) {
+            header {
+                -webkit-app-region: drag;
+                app-region: drag;
+                padding-left: env(titlebar-area-x, 0px);
+                padding-right: calc(100vw - env(titlebar-area-x, 0px) - env(titlebar-area-width, 100vw));
+                min-height: env(titlebar-area-height, 44px);
+            }
+            header button,
+            header input,
+            header select,
+            header a {
+                -webkit-app-region: no-drag;
+                app-region: no-drag;
+            }
+        }
+        /* Accessibility: Respect reduced motion preference */
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after {
+                animation-duration: 0.01ms !important;
+                transition-duration: 0.01ms !important;
+            }
+        }
+        @media print {
+            .no-print { display: none !important; }
+            .print-only { display: block !important; }
+            body { background: white; }
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- Accessibility: Skip to Main Content -->
+    <a href="#mainWorkspace" class="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:px-3 focus:py-1.5 focus:bg-amber-500 focus:text-slate-950 focus:rounded focus:text-xs focus:font-bold">
+        Skip to Estimator Workspace
+    </a>
+
+    <!-- Top Sticky Command Bar (Frugal, Informative & WCO-Ready) -->
+    <header class="sticky top-0 z-30 bg-slate-900 text-white border-b border-slate-800 shadow-sm no-print">
+        <div class="max-w-7xl mx-auto px-3 py-2 flex flex-wrap items-center justify-between gap-2">
+            <!-- Brand, Project Title & Offline Indicator -->
+            <div class="flex items-center gap-2 min-w-0">
+                <input id="projectNameInput" type="text" value="Untitled Estimate" aria-label="Project Name"
+                    class="bg-transparent font-semibold text-sm text-white focus:bg-slate-800 focus:outline-none px-2 py-1 rounded border border-transparent focus:border-slate-700 w-40 sm:w-56 truncate"
+                    oninput="updateProjectMeta('name', this.value)" placeholder="Project Name">
+                <span id="offlineBadge" class="hidden px-1.5 py-0.5 rounded bg-amber-500/20 border border-amber-500/40 text-amber-300 text-[10px] font-semibold uppercase tracking-wider shrink-0" role="status">
+                    Offline
+                </span>
+            </div>
+
+            <!-- Live Financial Rollup Pills -->
+            <div class="flex items-center gap-2 sm:gap-4 bg-slate-950/80 px-3 py-1.5 rounded-lg border border-slate-800 text-xs">
+                <div class="hidden md:flex items-center gap-3 border-r border-slate-800 pr-3">
+                    <div>
+                        <span class="text-slate-400 text-[10px] block uppercase">Mat</span>
+                        <span id="statMat" class="mono font-medium text-emerald-400">$0</span>
+                    </div>
+                    <div>
+                        <span class="text-slate-400 text-[10px] block uppercase">Lab</span>
+                        <span id="statLab" class="mono font-medium text-sky-400">$0</span>
+                    </div>
+                    <div>
+                        <span class="text-slate-400 text-[10px] block uppercase">Sub</span>
+                        <span id="statSub" class="mono font-medium text-amber-400">$0</span>
+                    </div>
+                </div>
+                <div class="flex items-center gap-3">
+                    <div class="text-right">
+                        <span class="text-slate-400 text-[10px] block uppercase tracking-wider">Base Cost</span>
+                        <span id="statBase" class="mono font-semibold text-slate-200">$0.00</span>
+                    </div>
+                    <div class="text-right pl-2 border-l border-slate-800">
+                        <span class="text-amber-400 text-[10px] block uppercase font-semibold tracking-wider">Total Bid</span>
+                        <span id="statTotalBid" class="mono font-bold text-sm sm:text-base text-white">$0.00</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Mode Switcher & PWA Controls -->
+            <div class="flex items-center gap-1.5">
+                <button id="headerInstallBtn" onclick="triggerInstallPrompt()" class="hidden px-2.5 py-1 text-xs font-semibold rounded bg-emerald-500 hover:bg-emerald-400 text-slate-950 transition flex items-center gap-1" aria-label="Install BuildTree">
+                    <span aria-hidden="true">⬇</span>
+                    <span>Install</span>
+                </button>
+
+                <button onclick="shareCurrentEstimate()" title="Share Estimate" aria-label="Share Estimate"
+                    class="px-2 py-1 text-xs font-medium rounded bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition">
+                    Share
+                </button>
+
+                <div class="inline-flex rounded-md bg-slate-800 p-0.5 border border-slate-700" role="tablist" aria-label="Workspace View">
+                    <button onclick="switchTab('workspace')" id="tabBtn-workspace" role="tab" aria-selected="true" class="px-2.5 py-1 text-xs font-medium rounded bg-amber-500 text-slate-950 transition">
+                        Estimate
+                    </button>
+                    <button onclick="switchTab('client')" id="tabBtn-client" role="tab" aria-selected="false" class="px-2.5 py-1 text-xs font-medium rounded text-slate-300 hover:text-white transition">
+                        Bid Sheet
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Sub-Toolbar: Saved Projects (IndexedDB), Presets, Tax/Margin & Depth Controls -->
+    <div id="workspaceToolbar" class="bg-white border-b border-slate-200 px-3 py-1.5 text-xs no-print">
+        <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2">
+            <!-- Left: IndexedDB Project Switcher & File Actions -->
+            <div class="flex flex-wrap items-center gap-1.5">
+                <select id="savedProjectsSelect" onchange="switchSavedProject(this.value)" aria-label="Saved Estimates"
+                    class="px-2 py-1 rounded border border-slate-300 bg-slate-50 text-slate-800 font-medium max-w-[150px] truncate focus:outline-none focus:border-slate-900">
+                    <option value="">Saved Projects...</option>
+                </select>
+                <button onclick="createNewBlankProject()" class="px-2 py-1 rounded border border-slate-200 hover:bg-slate-100 text-slate-700 font-medium transition">
+                    + New
+                </button>
+                <button onclick="loadProject2WithRoofingExample()" class="px-2 py-1 rounded border border-slate-200 hover:bg-slate-100 text-slate-700 font-medium transition">
+                    Sample
+                </button>
+                <label class="px-2 py-1 rounded border border-slate-200 hover:bg-slate-100 text-slate-700 font-medium cursor-pointer transition">
+                    Import
+                    <input type="file" accept=".json,application/json" class="hidden" onchange="importJsonFile(event)">
+                </label>
+                <button onclick="exportJsonFile()" class="px-2 py-1 rounded border border-slate-200 hover:bg-slate-100 text-slate-700 font-medium transition">
+                    Export
+                </button>
+            </div>
+
+            <!-- Right: Depth & Tax/Profit Controls -->
+            <div class="flex flex-wrap items-center gap-3">
+                <div class="flex items-center gap-1 bg-slate-100 p-0.5 rounded border border-slate-200">
+                    <button onclick="foldToDepth(1)" class="px-1.5 py-0.5 rounded hover:bg-white text-slate-700 font-medium">Divisions</button>
+                    <button onclick="foldToDepth(2)" class="px-1.5 py-0.5 rounded hover:bg-white text-slate-700 font-medium">Tasks</button>
+                    <button onclick="foldToDepth(99)" class="px-1.5 py-0.5 rounded hover:bg-white text-slate-700 font-medium">All</button>
+                </div>
+
+                <div class="flex items-center gap-2 border-l border-slate-200 pl-3">
+                    <label class="flex items-center gap-1 text-slate-600">
+                        <span>Tax %</span>
+                        <input id="matTaxInput" type="number" step="0.1" min="0" value="6.0" 
+                            class="w-12 px-1 py-0.5 border border-slate-300 rounded mono text-right focus:outline-none focus:border-amber-500"
+                            oninput="updateFinancialParams()">
+                    </label>
+                    <label class="flex items-center gap-1 text-slate-600">
+                        <span>Margin %</span>
+                        <input id="marginInput" type="number" step="0.5" min="0" value="0" 
+                            class="w-12 px-1 py-0.5 border border-slate-300 rounded mono text-right focus:outline-none focus:border-amber-500"
+                            oninput="updateFinancialParams()">
+                    </label>
+                    <button onclick="toggleLaborModal()" class="px-2 py-0.5 rounded bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium border border-slate-200">
+                        Rates
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MAIN CONTENT CONTAINER -->
+    <main id="mainWorkspace" class="flex-1 max-w-7xl w-full mx-auto p-2 sm:p-3">
+
+        <!-- TAB 1: ULTRA-FRUGAL RECURSIVE ESTIMATOR WORKSPACE -->
+        <section id="tab-workspace" aria-label="Estimate Workspace">
+            <!-- The Tree Table Card -->
+            <div class="bg-white rounded-lg border border-slate-200 shadow-sm overflow-hidden">
+                <!-- Table Header -->
+                <div class="grid grid-cols-12 bg-slate-100 border-b border-slate-200 text-[11px] font-semibold uppercase tracking-wider text-slate-500 py-1.5 px-2 select-none">
+                    <div class="col-span-6 sm:col-span-5">Item</div>
+                    <div class="col-span-2 sm:col-span-1 text-center">Type</div>
+                    <div class="hidden sm:block sm:col-span-2 text-right pr-2">Qty &times; Cost</div>
+                    <div class="col-span-2 sm:col-span-2 text-right pr-2">Total</div>
+                    <div class="col-span-2 sm:col-span-2 text-right pr-1"></div>
+                </div>
+
+                <!-- Dynamic Tree Rows Container -->
+                <div id="treeContainer" class="divide-y divide-slate-100 text-xs">
+                    <!-- Populated via JS -->
+                </div>
+
+                <!-- Default Blank Empty State -->
+                <div id="emptyState" class="hidden py-8 px-4 text-center">
+                    <div class="flex flex-wrap items-center justify-center gap-2">
+                        <button onclick="seedQuickDivisions()" class="px-3 py-1.5 rounded bg-slate-100 text-slate-700 border border-slate-200 text-xs font-medium hover:bg-slate-200 transition">
+                            + Standard Divisions
+                        </button>
+                        <button onclick="loadProject2WithRoofingExample()" class="px-3 py-1.5 rounded bg-slate-100 text-slate-700 border border-slate-200 text-xs font-medium hover:bg-slate-200 transition">
+                            Load Project 2
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Quick-Add Division Footer Bar -->
+                <div class="bg-slate-50 border-t border-slate-200 p-1.5 flex items-center gap-1.5">
+                    <input id="quickDivName" type="text" placeholder="+ New Division..." aria-label="New Division Name"
+                        class="flex-1 bg-white border border-slate-300 rounded px-2.5 py-1 text-xs focus:outline-none focus:border-slate-900"
+                        onkeydown="if(event.key==='Enter') handleQuickAddDivision()">
+                    <button onclick="handleQuickAddDivision()" class="px-3 py-1 bg-slate-900 text-white rounded text-xs font-medium hover:bg-slate-800 transition shrink-0">
+                        Add Division
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 2: CLIENT BID SHEET -->
+        <section id="tab-client" class="hidden space-y-3" aria-label="Client Bid Sheet">
+            <div class="bg-white rounded-lg border border-slate-200 p-2.5 flex flex-wrap items-center justify-between gap-2 no-print">
+                <div class="flex items-center gap-3 text-xs">
+                    <label class="inline-flex items-center gap-1.5 cursor-pointer">
+                        <input type="radio" name="clientDepth" value="1" onchange="renderClientBid()" class="accent-slate-900">
+                        <span>Divisions</span>
+                    </label>
+                    <label class="inline-flex items-center gap-1.5 cursor-pointer">
+                        <input type="radio" name="clientDepth" value="2" checked onchange="renderClientBid()" class="accent-slate-900">
+                        <span>Tasks</span>
+                    </label>
+                    <label class="inline-flex items-center gap-1.5 cursor-pointer">
+                        <input type="radio" name="clientDepth" value="99" onchange="renderClientBid()" class="accent-slate-900">
+                        <span>Full Detail</span>
+                    </label>
+                </div>
+                <div class="flex items-center gap-1.5">
+                    <button onclick="shareCurrentEstimate()" class="px-3 py-1 rounded border border-slate-300 bg-white text-slate-800 text-xs font-medium hover:bg-slate-50">
+                        Share Bid
+                    </button>
+                    <button onclick="window.print()" class="px-3 py-1 rounded bg-slate-900 text-white text-xs font-medium hover:bg-slate-800">
+                        Print / PDF
+                    </button>
+                </div>
+            </div>
+
+            <!-- Printable Document Sheet -->
+            <div class="bg-white max-w-3xl mx-auto p-6 sm:p-10 rounded-lg border border-slate-200 shadow-sm">
+                <div class="flex justify-between items-start border-b-2 border-slate-900 pb-3 mb-4">
+                    <h1 id="docProjectTitle" class="text-lg font-bold text-slate-900 uppercase tracking-tight">Project 2</h1>
+                    <div id="docDate" class="text-xs font-medium text-slate-600 mono"></div>
+                </div>
+
+                <table class="w-full text-xs border-collapse" id="clientBidTable"></table>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Labor Rates Modal -->
+    <div id="laborModal" role="dialog" aria-modal="true" aria-labelledby="laborModalTitle" class="fixed inset-0 bg-slate-950/60 z-50 hidden flex items-center justify-center p-4 no-print">
+        <div class="bg-white rounded-xl border border-slate-200 shadow-xl max-w-sm w-full overflow-hidden">
+            <div class="px-4 py-2.5 bg-slate-900 text-white flex items-center justify-between">
+                <h3 id="laborModalTitle" class="text-xs font-bold uppercase tracking-wider">Labor Rates ($/Hr)</h3>
+                <button onclick="toggleLaborModal()" aria-label="Close Labor Rates Modal" class="text-slate-400 hover:text-white text-sm">✕</button>
+            </div>
+            <div class="p-3 space-y-2 text-xs">
+                <div id="laborRatesList" class="space-y-2"></div>
+                <button onclick="addLaborRate()" class="w-full py-1.5 border border-dashed border-slate-300 rounded text-slate-600 hover:bg-slate-50 font-medium">
+                    + Add Rate
+                </button>
+            </div>
+            <div class="px-3 py-2 bg-slate-50 border-t border-slate-200 text-right">
+                <button onclick="toggleLaborModal()" class="px-3 py-1 bg-slate-900 text-white rounded text-xs font-medium">Done</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Non-blocking Toast Notification -->
+    <div id="toastContainer" role="status" aria-live="polite" class="fixed bottom-4 right-4 z-50 pointer-events-none flex flex-col gap-2 no-print"></div>
+
+    <script>
+        // ============================================================================
+        // 0A. INDEXEDDB & LOCALSTORAGE OFFLINE PERSISTENCE ENGINE
+        // ============================================================================
+        const STORAGE_KEY = 'buildtree_current_estimate_v1';
+        const ACTIVE_ID_KEY = 'buildtree_active_project_id_v1';
+        const IDB_NAME = 'BuildTreeDB';
+        const IDB_VERSION = 1;
+        const IDB_STORE = 'projects';
+
+        let idbInstance = null;
+        let savedProjectsIndex = [];
+
+        function openIndexedDB() {
+            return new Promise((resolve) => {
+                if (!('indexedDB' in window)) {
+                    resolve(null);
+                    return;
+                }
+                if (idbInstance) {
+                    resolve(idbInstance);
+                    return;
+                }
+                try {
+                    const req = indexedDB.open(IDB_NAME, IDB_VERSION);
+                    req.onupgradeneeded = (e) => {
+                        const db = e.target.result;
+                        if (!db.objectStoreNames.contains(IDB_STORE)) {
+                            db.createObjectStore(IDB_STORE, { keyPath: 'id' });
+                        }
+                    };
+                    req.onsuccess = (e) => {
+                        idbInstance = e.target.result;
+                        resolve(idbInstance);
+                    };
+                    req.onerror = () => resolve(null);
+                } catch (_) {
+                    resolve(null);
+                }
+            });
+        }
+
+        async function idbPutProject(project) {
+            const db = await openIndexedDB();
+            if (!db || !project || !project.id) return;
+            return new Promise((resolve) => {
+                try {
+                    const tx = db.transaction(IDB_STORE, 'readwrite');
+                    const store = tx.objectStore(IDB_STORE);
+                    store.put({ ...project, updatedAt: Date.now() });
+                    tx.oncomplete = () => resolve(true);
+                    tx.onerror = () => resolve(false);
+                } catch (_) {
+                    resolve(false);
+                }
+            });
+        }
+
+        async function idbGetProject(id) {
+            const db = await openIndexedDB();
+            if (!db || !id) return null;
+            return new Promise((resolve) => {
+                try {
+                    const tx = db.transaction(IDB_STORE, 'readonly');
+                    const req = tx.objectStore(IDB_STORE).get(id);
+                    req.onsuccess = () => resolve(req.result || null);
+                    req.onerror = () => resolve(null);
+                } catch (_) {
+                    resolve(null);
+                }
+            });
+        }
+
+        async function idbGetAllProjects() {
+            const db = await openIndexedDB();
+            if (!db) return [];
+            return new Promise((resolve) => {
+                try {
+                    const tx = db.transaction(IDB_STORE, 'readonly');
+                    const req = tx.objectStore(IDB_STORE).getAll();
+                    req.onsuccess = () => resolve(req.result || []);
+                    req.onerror = () => resolve([]);
+                } catch (_) {
+                    resolve([]);
+                }
+            });
+        }
+
+        async function refreshSavedProjectsDropdown() {
+            const select = document.getElementById('savedProjectsSelect');
+            if (!select) return;
+            const projects = await idbGetAllProjects();
+            projects.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+            savedProjectsIndex = projects;
+
+            if (projects.length === 0) {
+                select.innerHTML = `<option value="">Saved Projects...</option>`;
+                return;
+            }
+
+            select.innerHTML = projects.map((p) => `
+                <option value="${escapeHtml(p.id)}" ${p.id === projectState.id ? 'selected' : ''}>
+                    ${escapeHtml(p.name || 'Untitled Estimate')}
+                </option>
+            `).join('');
+        }
+
+        async function switchSavedProject(projectId) {
+            if (!projectId) return;
+            const loaded = await idbGetProject(projectId);
+            if (loaded && Array.isArray(loaded.tree)) {
+                projectState = loaded;
+                try {
+                    localStorage.setItem(ACTIVE_ID_KEY, projectState.id);
+                    localStorage.setItem(STORAGE_KEY, JSON.stringify(projectState));
+                } catch (_) {}
+                syncFinancialInputsFromState();
+                renderWorkspace(false);
+                await refreshSavedProjectsDropdown();
+                showToast(`Loaded "${projectState.name || 'Estimate'}".`);
+            }
+        }
+
+        // ============================================================================
+        // 0B. PWA ENGINE (INSTALL PROMPT, OFFLINE, OS INTENTS)
+        // ============================================================================
+        const pwaState = {
+            deferredPrompt: null,
+            isStandalone: false
+        };
+
+        const syncChannel = ('BroadcastChannel' in window) ? new BroadcastChannel('buildtree-pwa-channel') : null;
+        if (syncChannel) {
+            syncChannel.onmessage = (event) => {
+                const msg = event.data;
+                if (!msg) return;
+                if (msg.type === 'SW_UPDATED') {
+                    showToast('Update ready — reload anytime.');
+                } else if (msg.type === 'PROJECT_UPDATED' && msg.projectId === projectState.id && msg.sender !== windowTabId) {
+                    idbGetProject(projectState.id).then((latest) => {
+                        if (latest) {
+                            projectState = latest;
+                            renderWorkspace(false);
+                        }
+                    });
+                }
+            };
+        }
+        const windowTabId = Math.random().toString(36).slice(2, 10);
+
+        function handleOsLaunchIntents() {
+            const params = new URLSearchParams(window.location.search);
+            const action = params.get('action');
+            const tab = params.get('tab');
+            const shareTitle = params.get('share_title');
+            const shareText = params.get('share_text');
+
+            if (action === 'new') createNewBlankProject();
+            if (tab === 'client') switchTab('client');
+
+            if (shareTitle || shareText) {
+                const name = (shareTitle || shareText || 'Shared Item').slice(0, 60);
+                projectState.tree.push({
+                    id: uid(), name: `Shared: ${name}`, type: 'DIV', qty: 1, unit: 'LS', cost: 0, expanded: true, children: []
+                });
+                renderWorkspace();
+            }
+
+            if (action || tab || shareTitle || shareText) {
+                try { window.history.replaceState({}, document.title, window.location.pathname); } catch (_) {}
+            }
+
+            if ('launchQueue' in window && typeof LaunchParams !== 'undefined' && 'files' in LaunchParams.prototype) {
+                window.launchQueue.setConsumer(async (launchParams) => {
+                    if (!launchParams.files || !launchParams.files.length) return;
+                    try {
+                        const file = await launchParams.files[0].getFile();
+                        importJsonText(await file.text());
+                    } catch (err) {
+                        console.error('File handler error:', err);
+                    }
+                });
+            }
+        }
+
+        function countUnpricedLeafItems(nodes) {
+            let count = 0;
+            for (const n of nodes) {
+                if (!n.children || n.children.length === 0) {
+                    if ((parseFloat(n.cost) || 0) <= 0) count++;
+                } else {
+                    count += countUnpricedLeafItems(n.children);
+                }
+            }
+            return count;
+        }
+
+        async function updateAppBadge() {
+            if (!('setAppBadge' in navigator)) return;
+            const unpricedCount = countUnpricedLeafItems(projectState.tree);
+            try {
+                if (unpricedCount > 0) {
+                    await navigator.setAppBadge(unpricedCount);
+                } else if ('clearAppBadge' in navigator) {
+                    await navigator.clearAppBadge();
+                }
+            } catch (_) {}
+        }
+
+        async function shareCurrentEstimate() {
+            const baseCost = projectState.tree.reduce((sum, div) => sum + computeNodeTotal(div), 0);
+            const marginRate = (parseFloat(document.getElementById('marginInput')?.value) || 0) / 100;
+            const totalBid = baseCost * (1 + marginRate);
+            const summaryText = `${projectState.name || 'Construction Estimate'} — Total Bid: ${formatCurrency(totalBid, 2)}`;
+            const jsonFilename = `${(projectState.name || 'estimate').replace(/\s+/g, '_')}_recursive.json`;
+            const jsonFile = new File([JSON.stringify(projectState, null, 2)], jsonFilename, { type: 'application/json' });
+
+            if (navigator.share) {
+                try {
+                    const shareData = (navigator.canShare && navigator.canShare({ files: [jsonFile] }))
+                        ? { title: projectState.name || 'BuildTree', text: summaryText, files: [jsonFile] }
+                        : { title: projectState.name || 'BuildTree', text: summaryText };
+                    await navigator.share(shareData);
+                    return;
+                } catch (err) {
+                    if (err && err.name === 'AbortError') return;
+                }
+            }
+
+            try {
+                await navigator.clipboard.writeText(summaryText);
+                showToast('Bid summary copied.');
+            } catch (_) {
+                showToast(summaryText);
+            }
+        }
+
+        function updateInstallButton() {
+            const btn = document.getElementById('headerInstallBtn');
+            if (btn) btn.classList.toggle('hidden', !pwaState.deferredPrompt || pwaState.isStandalone);
+        }
+
+        async function initPwaInstallability() {
+            const isSecureOrigin = (
+                window.location.protocol === 'https:' ||
+                window.location.hostname === 'localhost' ||
+                window.location.hostname === '127.0.0.1' ||
+                window.location.hostname === '[::1]'
+            );
+
+            pwaState.isStandalone = (
+                window.matchMedia('(display-mode: standalone)').matches ||
+                window.matchMedia('(display-mode: window-controls-overlay)').matches ||
+                window.navigator.standalone === true
+            );
+
+            if ('serviceWorker' in navigator && isSecureOrigin) {
+                try {
+                    await navigator.serviceWorker.register('./sw.js', { scope: './' });
+                } catch (_) {}
+            }
+
+            updateOnlineIndicator();
+            updateInstallButton();
+        }
+
+        function updateOnlineIndicator() {
+            const badge = document.getElementById('offlineBadge');
+            if (badge) badge.classList.toggle('hidden', navigator.onLine);
+        }
+        window.addEventListener('online', updateOnlineIndicator);
+        window.addEventListener('offline', updateOnlineIndicator);
+
+        window.addEventListener('beforeinstallprompt', (event) => {
+            event.preventDefault();
+            pwaState.deferredPrompt = event;
+            updateInstallButton();
+        });
+
+        window.addEventListener('appinstalled', () => {
+            pwaState.deferredPrompt = null;
+            pwaState.isStandalone = true;
+            updateInstallButton();
+            showToast('BuildTree installed.');
+        });
+
+        window.matchMedia('(display-mode: standalone)').addEventListener('change', (e) => {
+            pwaState.isStandalone = e.matches;
+            updateInstallButton();
+        });
+
+        async function triggerInstallPrompt() {
+            if (!pwaState.deferredPrompt) return;
+            try {
+                await pwaState.deferredPrompt.prompt();
+                await pwaState.deferredPrompt.userChoice;
+                pwaState.deferredPrompt = null;
+                updateInstallButton();
+            } catch (_) {}
+        }
+
+        window.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                document.getElementById('laborModal')?.classList.add('hidden');
+            }
+        });
+
+        function triggerBlobDownload(blob, filename) {
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+        }
+
+        function showToast(message) {
+            const container = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+            toast.className = 'bg-slate-900 text-white text-xs font-medium px-3 py-2 rounded-lg shadow-lg border border-slate-700 transition-opacity duration-300';
+            toast.textContent = message;
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                setTimeout(() => toast.remove(), 300);
+            }, 2600);
+        }
+
+        // ============================================================================
+        // 1. PROJECT STATE & DUAL OFFLINE PERSISTENCE (INDEXEDDB + LOCALSTORAGE)
+        // ============================================================================
+        let projectState = {
+            id: "w3k8zj1z9",
+            name: "Project 2",
+            clientName: "",
+            materialTax: 0.06,
+            profitMargin: 0,
+            laborRates: [
+                { id: "l1", name: "Laborer Skilled", rate: 32 },
+                { id: "l2", name: "Laborer Unskilled", rate: 28 },
+                { id: "l3", name: "Operator", rate: 45 }
+            ],
+            tree: []
+        };
+
+        async function persistStateOffline(broadcast = true) {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(projectState));
+                localStorage.setItem(ACTIVE_ID_KEY, projectState.id);
+            } catch (_) {}
+
+            await idbPutProject(projectState);
+            await refreshSavedProjectsDropdown();
+            updateAppBadge();
+
+            if (broadcast && syncChannel) {
+                syncChannel.postMessage({
+                    type: 'PROJECT_UPDATED',
+                    projectId: projectState.id,
+                    sender: windowTabId
+                });
+            }
+        }
+
+        function syncFinancialInputsFromState() {
+            document.getElementById('matTaxInput').value = ((projectState.materialTax ?? 0.06) * 100).toFixed(1);
+            document.getElementById('marginInput').value = ((projectState.profitMargin ?? 0) * 100).toFixed(1);
+        }
+
+        async function restoreOfflineState() {
+            await openIndexedDB();
+            const activeId = localStorage.getItem(ACTIVE_ID_KEY);
+            if (activeId) {
+                const fromIdb = await idbGetProject(activeId);
+                if (fromIdb && Array.isArray(fromIdb.tree)) {
+                    projectState = fromIdb;
+                    syncFinancialInputsFromState();
+                    await refreshSavedProjectsDropdown();
+                    return true;
+                }
+            }
+
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    if (parsed && Array.isArray(parsed.tree)) {
+                        projectState = parsed;
+                        syncFinancialInputsFromState();
+                        await idbPutProject(projectState);
+                        await refreshSavedProjectsDropdown();
+                        return true;
+                    }
+                }
+            } catch (_) {}
+            return false;
+        }
+
+        function uid() {
+            return Math.random().toString(36).substring(2, 10);
+        }
+
+        function getProject2WithRoofingSample() {
+            return {
+                id: "w3k8zj1z9",
+                name: "Project 2",
+                clientName: "Sample Residential Build",
+                materialTax: 0.06,
+                profitMargin: 0,
+                laborRates: [
+                    { id: "l1", name: "Laborer Skilled", rate: 32 },
+                    { id: "l2", name: "Laborer Unskilled", rate: 28 },
+                    { id: "l3", name: "Operator", rate: 45 }
+                ],
+                tree: [
+                    {
+                        id: "frn72emr1", name: "Pre-Construction", type: "DIV", qty: 1, unit: "LS", cost: 0, expanded: true,
+                        children: [
+                            { id: "2uqbbvig7", name: "Permits & Fees", type: "SUB", qty: 1, unit: "LS", cost: 800, expanded: true, children: [] },
+                            { id: "lykdhmx1d", name: "Design Plans", type: "SUB", qty: 1, unit: "LS", cost: 2000, expanded: true, children: [] }
+                        ]
+                    },
+                    {
+                        id: "rfot3hvw6", name: "Site work & Foundation", type: "DIV", qty: 1, unit: "LS", cost: 0, expanded: true,
+                        children: [
+                            { id: "ioh9nnz6t", name: "Site Work", type: "SUB", qty: 1, unit: "LS", cost: 2000, expanded: true, children: [] },
+                            { id: "ewnuorpj8", name: "Footing", type: "SUB", qty: 1, unit: "LS", cost: 4200, expanded: true, children: [] },
+                            { id: "9rrjz09m1", name: "Slab", type: "SUB", qty: 1, unit: "LS", cost: 6860, expanded: true, children: [] }
+                        ]
+                    },
+                    {
+                        id: "126nbx9ld", name: "Framing", type: "DIV", qty: 1, unit: "LS", cost: 0, expanded: true,
+                        children: [
+                            { id: "9upnzr8lo", name: "Frame Pkg", type: "MAT", qty: 1, unit: "LS", cost: 21000, expanded: true, children: [] },
+                            { id: "2fwhrgrjy", name: "Frame Labor", type: "LAB", qty: 1, unit: "LS", cost: 16407, expanded: true, children: [] },
+                            { 
+                                id: "afxmqjmjy", name: "Roofing", type: "TASK", qty: 1, unit: "LS", cost: 12000, expanded: true,
+                                children: [
+                                    {
+                                        id: "roof_mat_group", name: "Materials", type: "MAT", qty: 1, unit: "LS", cost: 0, expanded: true,
+                                        children: [
+                                            { id: "rm_1", name: "Underlayment", type: "MAT", qty: 1, unit: "LS", cost: 3000, expanded: true, children: [] },
+                                            { id: "rm_2", name: "Staples", type: "MAT", qty: 1, unit: "LS", cost: 600, expanded: true, children: [] },
+                                            { id: "rm_3", name: "Starter Shingles", type: "MAT", qty: 1, unit: "LS", cost: 1000, expanded: true, children: [] },
+                                            { id: "rm_4", name: "Architectural Shingles & Ridge Vent", type: "MAT", qty: 1, unit: "LS", cost: 4400, expanded: true, children: [] }
+                                        ]
+                                    },
+                                    {
+                                        id: "roof_lab_group", name: "Roofing Tear-off & Install Labor", type: "LAB", qty: 1, unit: "LS", cost: 3000, expanded: true, children: []
+                                    }
+                                ]
+                            },
+                            { id: "lbuuzyrdr", name: "Exterior Trim", type: "SUB", qty: 1, unit: "LS", cost: 16262, expanded: true, children: [] },
+                            { id: "fq44mvfcp", name: "Gutter/ Soffit", type: "SUB", qty: 1, unit: "LS", cost: 6104, expanded: true, children: [] }
+                        ]
+                    },
+                    {
+                        id: "dppbtp4s6", name: "Utilities", type: "DIV", qty: 1, unit: "LS", cost: 0, expanded: true,
+                        children: [
+                            { id: "uewj1nnye", name: "Plumbing", type: "SUB", qty: 1, unit: "LS", cost: 16500, expanded: true, children: [] },
+                            { id: "bnn7tcvrw", name: "Electrical", type: "SUB", qty: 1, unit: "LS", cost: 16400, expanded: true, children: [] },
+                            { id: "hff4dwsa4", name: "HVAC", type: "SUB", qty: 1, unit: "LS", cost: 16500, expanded: true, children: [] },
+                            { id: "33iposd1m", name: "Insulation", type: "SUB", qty: 1, unit: "LS", cost: 13500, expanded: true, children: [] }
+                        ]
+                    },
+                    {
+                        id: "0u8ntpg6h", name: "Interior Finish", type: "DIV", qty: 1, unit: "LS", cost: 0, expanded: true,
+                        children: [
+                            { id: "hndalhi8n", name: "Dry Wall", type: "SUB", qty: 1, unit: "LS", cost: 12000, expanded: true, children: [] },
+                            { id: "sk3cshn8g", name: "Cabinets", type: "MAT", qty: 1, unit: "LS", cost: 9000, expanded: true, children: [] },
+                            { id: "h4bkwvkj7", name: "Painting", type: "SUB", qty: 1, unit: "LS", cost: 9000, expanded: true, children: [] },
+                            { id: "o849rot08", name: "Interior Trim", type: "MAT", qty: 1, unit: "LS", cost: 6000, expanded: true, children: [] },
+                            { id: "lnx0lxfel", name: "Interior trim labor", type: "LAB", qty: 1, unit: "LS", cost: 5000, expanded: true, children: [] },
+                            { id: "u3if64u43", name: "Flooring pkg", type: "MAT", qty: 1, unit: "LS", cost: 10000, expanded: true, children: [] },
+                            { id: "4c01nswc4", name: "Flooring Labor", type: "LAB", qty: 1, unit: "LS", cost: 7500, expanded: true, children: [] }
+                        ]
+                    },
+                    {
+                        id: "u30d6oq9t", name: "Exterior Finish", type: "DIV", qty: 1, unit: "LS", cost: 0, expanded: true,
+                        children: [
+                            { id: "6ajz7vos7", name: "Exterior Concrete", type: "SUB", qty: 1, unit: "LS", cost: 8400, expanded: true, children: [] },
+                            { id: "xqovgd618", name: "Landscape", type: "SUB", qty: 1, unit: "LS", cost: 4000, expanded: true, children: [] },
+                            { id: "hgzbq3gym", name: "Grading", type: "SUB", qty: 1, unit: "LS", cost: 2000, expanded: true, children: [] },
+                            { id: "2wkdewfxo", name: "Clean up", type: "LAB", qty: 1, unit: "LS", cost: 2500, expanded: true, children: [] }
+                        ]
+                    }
+                ]
+            };
+        }
+
+        // ============================================================================
+        // 2. RECURSIVE TREE ROLLUP ENGINE
+        // ============================================================================
+        function computeNodeTotal(node) {
+            if (!node.children || node.children.length === 0) {
+                const q = parseFloat(node.qty) || 0;
+                const c = parseFloat(node.cost) || 0;
+                return q * c;
+            }
+            const childrenSum = node.children.reduce((acc, child) => acc + computeNodeTotal(child), 0);
+            const q = parseFloat(node.qty) || 1;
+            return childrenSum * q;
+        }
+
+        function computeBuckets(nodes, buckets = { MAT: 0, LAB: 0, SUB: 0, TASK: 0 }) {
+            for (const node of nodes) {
+                if (!node.children || node.children.length === 0) {
+                    const total = (parseFloat(node.qty) || 0) * (parseFloat(node.cost) || 0);
+                    if (buckets[node.type] !== undefined) {
+                        buckets[node.type] += total;
+                    } else {
+                        buckets.SUB += total;
+                    }
+                } else {
+                    computeBuckets(node.children, buckets);
+                }
+            }
+            return buckets;
+        }
+
+        function formatCurrency(val, decimals = 2) {
+            return new Intl.NumberFormat('en-US', {
+                style: 'currency',
+                currency: 'USD',
+                minimumFractionDigits: decimals,
+                maximumFractionDigits: decimals
+            }).format(val || 0);
+        }
+
+        // ============================================================================
+        // 3. ULTRA-FRUGAL TREE TABLE RENDERER
+        // ============================================================================
+        const TYPE_BADGES = {
+            DIV:  { label: 'DIV',  bg: 'bg-slate-800 text-white border-slate-700', title: 'Division Header' },
+            TASK: { label: 'TASK', bg: 'bg-indigo-50 text-indigo-700 border-indigo-200', title: 'Task / Assembly' },
+            MAT:  { label: 'MAT',  bg: 'bg-emerald-50 text-emerald-700 border-emerald-200', title: 'Material' },
+            LAB:  { label: 'LAB',  bg: 'bg-sky-50 text-sky-700 border-sky-200', title: 'Labor' },
+            SUB:  { label: 'SUB',  bg: 'bg-amber-50 text-amber-800 border-amber-200', title: 'Subcontract' }
+        };
+
+        function renderWorkspace(shouldPersist = true) {
+            const container = document.getElementById('treeContainer');
+            const emptyState = document.getElementById('emptyState');
+            document.getElementById('projectNameInput').value = projectState.name || 'Untitled Project';
+
+            if (!projectState.tree || projectState.tree.length === 0) {
+                container.innerHTML = '';
+                emptyState.classList.remove('hidden');
+            } else {
+                emptyState.classList.add('hidden');
+                const rowsHtml = [];
+                projectState.tree.forEach((divNode) => {
+                    renderNodeRow(divNode, 0, rowsHtml);
+                });
+                container.innerHTML = rowsHtml.join('');
+            }
+
+            updateRollupHeader();
+            renderClientBid();
+            if (shouldPersist) {
+                persistStateOffline(true);
+            } else {
+                updateAppBadge();
+            }
+        }
+
+        function renderNodeRow(node, depth, rowsHtml) {
+            const hasChildren = node.children && node.children.length > 0;
+            const rowTotal = computeNodeTotal(node);
+            const isDivision = depth === 0;
+            const indentPx = depth * 14;
+            const badge = TYPE_BADGES[isDivision ? 'DIV' : (node.type || 'SUB')] || TYPE_BADGES.SUB;
+
+            let rowBg = 'bg-white hover:bg-slate-50/90';
+            if (isDivision) {
+                rowBg = 'bg-slate-100/90 hover:bg-slate-200/60 font-semibold';
+            } else if (hasChildren) {
+                rowBg = 'bg-slate-50/70 hover:bg-slate-100/80 font-medium';
+            }
+
+            rowsHtml.push(`
+                <div class="grid grid-cols-12 items-center px-2 py-1 ${rowBg} transition group" data-id="${node.id}">
+                    <div class="col-span-6 sm:col-span-5 flex items-center min-w-0 pr-1" style="padding-left: ${indentPx}px;">
+                        ${hasChildren ? `
+                            <button onclick="toggleExpand('${node.id}')" aria-label="${node.expanded ? 'Collapse' : 'Expand'} ${escapeHtml(node.name)}" class="w-4 h-4 flex items-center justify-center rounded hover:bg-slate-300/60 text-slate-600 mr-1 shrink-0 text-[10px]">
+                                ${node.expanded ? '▼' : '▶'}
+                            </button>
+                        ` : `
+                            <span class="w-4 h-4 mr-1 shrink-0"></span>
+                        `}
+                        <input type="text" value="${escapeHtml(node.name)}" aria-label="Item Description"
+                            onchange="updateNodeField('${node.id}', 'name', this.value)"
+                            placeholder="Description..."
+                            class="w-full bg-transparent truncate focus:bg-white focus:outline-none focus:ring-1 focus:ring-amber-500 rounded px-1 py-0.5 ${isDivision ? 'font-bold text-slate-900' : 'text-slate-800'}">
+                    </div>
+
+                    <div class="col-span-2 sm:col-span-1 flex justify-center">
+                        ${isDivision ? `
+                            <span class="text-[10px] mono font-bold px-1.5 py-0.5 rounded border ${badge.bg}">DIV</span>
+                        ` : `
+                            <button onclick="cycleNodeType('${node.id}')" title="Cycle Type (TASK / MAT / LAB / SUB)"
+                                class="text-[10px] mono font-semibold px-1.5 py-0.5 rounded border ${badge.bg} hover:opacity-80 transition">
+                                ${badge.label}
+                            </button>
+                        `}
+                    </div>
+
+                    <div class="hidden sm:flex sm:col-span-2 items-center justify-end gap-1 pr-2 mono text-[11px]">
+                        ${hasChildren ? `
+                            <span class="text-[10px] text-slate-400"></span>
+                        ` : `
+                            <input type="number" step="any" value="${node.qty ?? 1}" aria-label="Quantity"
+                                onchange="updateNodeField('${node.id}', 'qty', this.value)"
+                                class="w-11 text-right bg-slate-50 border border-slate-200 rounded px-1 py-0.5 focus:bg-white focus:outline-none focus:border-amber-500">
+                            <span class="text-slate-400">&times;</span>
+                            <input type="number" step="any" value="${node.cost ?? 0}" aria-label="Unit Cost"
+                                onchange="updateNodeField('${node.id}', 'cost', this.value)"
+                                class="w-20 text-right bg-slate-50 border border-slate-200 rounded px-1 py-0.5 focus:bg-white focus:outline-none focus:border-amber-500">
+                        `}
+                    </div>
+
+                    <div class="col-span-2 sm:col-span-2 text-right pr-2 mono">
+                        ${hasChildren ? `
+                            <span class="${isDivision ? 'text-slate-950 font-bold' : 'text-slate-800 font-semibold'}">
+                                ${formatCurrency(rowTotal, 0)}
+                            </span>
+                        ` : `
+                            <input type="number" step="any" value="${node.cost ?? 0}" aria-label="Cost"
+                                onchange="updateNodeField('${node.id}', 'cost', this.value)"
+                                class="sm:hidden w-20 text-right bg-slate-50 border border-slate-200 rounded px-1 py-0.5 text-xs mono">
+                            <span class="hidden sm:inline text-slate-700 font-medium">${formatCurrency(rowTotal, 0)}</span>
+                        `}
+                    </div>
+
+                    <div class="col-span-2 sm:col-span-2 flex items-center justify-end gap-1 pr-1">
+                        ${(!hasChildren && node.type === 'LAB') ? `
+                            <button onclick="applyQuickLaborRate('${node.id}')" title="Cycle Labor Rate"
+                                class="px-1.5 py-0.5 rounded bg-sky-50 text-sky-700 hover:bg-sky-100 border border-sky-200 text-[10px] font-medium">
+                                $/hr
+                            </button>
+                        ` : ''}
+                        <button onclick="addChildNode('${node.id}')" title="Add Sub-Item" aria-label="Add Sub-Item"
+                            class="w-5 h-5 rounded bg-slate-200/80 hover:bg-amber-500 hover:text-slate-950 text-slate-700 font-bold text-xs transition flex items-center justify-center">
+                            +
+                        </button>
+                        <button onclick="deleteNode('${node.id}')" title="Delete Item" aria-label="Delete Item"
+                            class="w-5 h-5 rounded hover:bg-rose-100 text-slate-400 hover:text-rose-600 flex items-center justify-center text-xs transition">
+                            ✕
+                        </button>
+                    </div>
+                </div>
+            `);
+
+            if (hasChildren && node.expanded) {
+                node.children.forEach((child) => {
+                    renderNodeRow(child, depth + 1, rowsHtml);
+                });
+            }
+        }
+
+        function updateRollupHeader() {
+            const baseCost = projectState.tree.reduce((sum, div) => sum + computeNodeTotal(div), 0);
+            const buckets = computeBuckets(projectState.tree);
+
+            const matTaxRate = (parseFloat(document.getElementById('matTaxInput')?.value) || 0) / 100;
+            const marginRate = (parseFloat(document.getElementById('marginInput')?.value) || 0) / 100;
+
+            const taxAmount = buckets.MAT * matTaxRate;
+            const subtotalWithTax = baseCost + (projectState.applyTaxToBid ? taxAmount : 0);
+            const totalBid = subtotalWithTax * (1 + marginRate);
+
+            document.getElementById('statMat').textContent = formatCurrency(buckets.MAT, 0);
+            document.getElementById('statLab').textContent = formatCurrency(buckets.LAB, 0);
+            document.getElementById('statSub').textContent = formatCurrency(buckets.SUB + buckets.TASK, 0);
+            document.getElementById('statBase').textContent = formatCurrency(baseCost, 2);
+            document.getElementById('statTotalBid').textContent = formatCurrency(totalBid, 2);
+        }
+
+        // ============================================================================
+        // 4. TREE MUTATION OPERATIONS
+        // ============================================================================
+        function findNodeAndParent(nodes, targetId, parent = null) {
+            for (let i = 0; i < nodes.length; i++) {
+                if (nodes[i].id === targetId) {
+                    return { node: nodes[i], parent, index: i, list: nodes };
+                }
+                if (nodes[i].children && nodes[i].children.length > 0) {
+                    const found = findNodeAndParent(nodes[i].children, targetId, nodes[i]);
+                    if (found) return found;
+                }
+            }
+            return null;
+        }
+
+        function toggleExpand(nodeId) {
+            const found = findNodeAndParent(projectState.tree, nodeId);
+            if (found) {
+                found.node.expanded = !found.node.expanded;
+                renderWorkspace();
+            }
+        }
+
+        function updateNodeField(nodeId, field, value) {
+            const found = findNodeAndParent(projectState.tree, nodeId);
+            if (!found) return;
+            if (field === 'qty' || field === 'cost') {
+                found.node[field] = parseFloat(value) || 0;
+            } else {
+                found.node[field] = value;
+            }
+            renderWorkspace();
+        }
+
+        function cycleNodeType(nodeId) {
+            const order = ['TASK', 'MAT', 'LAB', 'SUB'];
+            const found = findNodeAndParent(projectState.tree, nodeId);
+            if (!found) return;
+            const currentIdx = order.indexOf(found.node.type || 'SUB');
+            found.node.type = order[(currentIdx + 1) % order.length];
+            renderWorkspace();
+        }
+
+        function addChildNode(parentId) {
+            const found = findNodeAndParent(projectState.tree, parentId);
+            if (!found) return;
+            const parentNode = found.node;
+
+            if (!parentNode.children) parentNode.children = [];
+            parentNode.expanded = true;
+
+            if (parentNode.children.length === 0 && parentNode.cost > 0) {
+                parentNode.children.push({
+                    id: uid(),
+                    name: `${parentNode.name} - Initial Item`,
+                    type: parentNode.type === 'DIV' ? 'TASK' : 'MAT',
+                    qty: 1,
+                    unit: 'LS',
+                    cost: parentNode.cost,
+                    expanded: true,
+                    children: []
+                });
+                parentNode.cost = 0;
+            } else {
+                parentNode.children.push({
+                    id: uid(),
+                    name: "New Sub-Item",
+                    type: parentNode.type === 'DIV' ? 'TASK' : 'MAT',
+                    qty: 1,
+                    unit: 'LS',
+                    cost: 0,
+                    expanded: true,
+                    children: []
+                });
+            }
+
+            renderWorkspace();
+        }
+
+        function deleteNode(nodeId) {
+            const found = findNodeAndParent(projectState.tree, nodeId);
+            if (!found) return;
+            found.list.splice(found.index, 1);
+            renderWorkspace();
+        }
+
+        function handleQuickAddDivision() {
+            const input = document.getElementById('quickDivName');
+            const title = input.value.trim() || `Division ${projectState.tree.length + 1}`;
+            projectState.tree.push({
+                id: uid(),
+                name: title,
+                type: 'DIV',
+                qty: 1,
+                unit: 'LS',
+                cost: 0,
+                expanded: true,
+                children: []
+            });
+            input.value = '';
+            renderWorkspace();
+        }
+
+        function foldToDepth(maxDepth) {
+            function traverse(nodes, currentDepth) {
+                for (const n of nodes) {
+                    n.expanded = currentDepth < maxDepth;
+                    if (n.children && n.children.length > 0) {
+                        traverse(n.children, currentDepth + 1);
+                    }
+                }
+            }
+            traverse(projectState.tree, 1);
+            renderWorkspace();
+        }
+
+        // ============================================================================
+        // 5. PRESET LOADERS & JSON CONVERTER
+        // ============================================================================
+        function createNewBlankProject() {
+            projectState = {
+                id: uid(),
+                name: `Estimate ${savedProjectsIndex.length + 1}`,
+                clientName: "",
+                materialTax: 0.06,
+                profitMargin: 0,
+                laborRates: [...(projectState.laborRates || [])],
+                tree: []
+            };
+            syncFinancialInputsFromState();
+            renderWorkspace();
+            showToast('Created new blank estimate.');
+        }
+
+        function seedQuickDivisions() {
+            const standardDivs = [
+                "Pre-Construction",
+                "Site Work & Foundation",
+                "Framing",
+                "Utilities (MEP)",
+                "Interior Finish",
+                "Exterior Finish"
+            ];
+            projectState.name = "Standard Residential Template";
+            projectState.tree = standardDivs.map(name => ({
+                id: uid(),
+                name,
+                type: 'DIV',
+                qty: 1,
+                unit: 'LS',
+                cost: 0,
+                expanded: true,
+                children: []
+            }));
+            renderWorkspace();
+        }
+
+        function loadProject2WithRoofingExample() {
+            projectState = getProject2WithRoofingSample();
+            syncFinancialInputsFromState();
+            renderWorkspace();
+        }
+
+        function importJsonText(rawText) {
+            try {
+                const data = JSON.parse(rawText);
+                projectState.id = data.id || uid();
+                projectState.name = data.name || "Imported Project";
+                projectState.materialTax = data.materialTax ?? 0.06;
+                projectState.profitMargin = data.profitMargin ?? 0;
+                if (Array.isArray(data.laborRates)) {
+                    projectState.laborRates = data.laborRates;
+                }
+
+                if (Array.isArray(data.tree)) {
+                    projectState.tree = data.tree;
+                } else if (Array.isArray(data.items)) {
+                    projectState.tree = data.items.map(div => ({
+                        id: div.id || uid(),
+                        name: div.description || "Division",
+                        type: "DIV",
+                        qty: div.qty ?? 1,
+                        unit: div.unit || "LS",
+                        cost: 0,
+                        expanded: true,
+                        children: Array.isArray(div.details) ? div.details.map(det => ({
+                            id: det.id || uid(),
+                            name: det.description || "Task",
+                            type: det.type || "SUB",
+                            qty: det.qty ?? 1,
+                            unit: "LS",
+                            cost: det.cost ?? 0,
+                            expanded: true,
+                            children: Array.isArray(det.children) ? det.children : []
+                        })) : []
+                    }));
+                }
+                syncFinancialInputsFromState();
+                renderWorkspace();
+                showToast('Estimate imported.');
+            } catch (err) {
+                console.error("Invalid JSON file", err);
+                showToast('Could not parse JSON file.');
+            }
+        }
+
+        function importJsonFile(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (e) => importJsonText(e.target.result);
+            reader.readAsText(file);
+        }
+
+        function exportJsonFile() {
+            const blob = new Blob([JSON.stringify(projectState, null, 2)], { type: 'application/json' });
+            triggerBlobDownload(blob, `${(projectState.name || 'estimate').replace(/\s+/g, '_')}_recursive.json`);
+        }
+
+        // ============================================================================
+        // 6. CLIENT BID SHEET RENDERER
+        // ============================================================================
+        function renderClientBid() {
+            const table = document.getElementById('clientBidTable');
+            if (!table) return;
+
+            document.getElementById('docProjectTitle').textContent = projectState.name || 'Construction Estimate';
+            document.getElementById('docDate').textContent = new Date().toLocaleDateString('en-US', {
+                year: 'numeric', month: 'short', day: 'numeric'
+            });
+
+            const depthRadio = document.querySelector('input[name="clientDepth"]:checked');
+            const maxClientDepth = depthRadio ? parseInt(depthRadio.value, 10) : 2;
+
+            const baseCost = projectState.tree.reduce((sum, div) => sum + computeNodeTotal(div), 0);
+            const marginRate = (parseFloat(document.getElementById('marginInput')?.value) || 0) / 100;
+            const totalBid = baseCost * (1 + marginRate);
+
+            let html = `
+                <thead>
+                    <tr class="bg-slate-900 text-white font-bold text-sm">
+                        <th colspan="2" class="text-left py-2.5 px-3 uppercase tracking-wider">Total Bid Amount</th>
+                        <th class="text-right py-2.5 px-3 mono">${formatCurrency(totalBid, 2)}</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-200">
+            `;
+
+            function renderClientNodes(nodes, currentDepth) {
+                for (const node of nodes) {
+                    const nodeTotal = computeNodeTotal(node) * (1 + marginRate);
+                    if (currentDepth === 1) {
+                        html += `
+                            <tr class="bg-slate-100 font-bold text-slate-900">
+                                <td colspan="2" class="py-2 px-3">${escapeHtml(node.name)}</td>
+                                <td class="py-2 px-3 text-right mono">${formatCurrency(nodeTotal, 2)}</td>
+                            </tr>
+                        `;
+                    } else {
+                        const indent = (currentDepth - 2) * 18;
+                        html += `
+                            <tr class="text-slate-700 hover:bg-slate-50">
+                                <td colspan="2" class="py-1.5 px-3" style="padding-left: ${16 + indent}px;">
+                                    ${currentDepth > 2 ? '↳ ' : ''}${escapeHtml(node.name)}
+                                </td>
+                                <td class="py-1.5 px-3 text-right mono ${currentDepth === 2 ? 'font-medium text-slate-900' : 'text-slate-600'}">
+                                    ${formatCurrency(nodeTotal, 2)}
+                                </td>
+                            </tr>
+                        `;
+                    }
+
+                    if (node.children && node.children.length > 0 && currentDepth < maxClientDepth) {
+                        renderClientNodes(node.children, currentDepth + 1);
+                    }
+                }
+            }
+
+            renderClientNodes(projectState.tree, 1);
+
+            html += `
+                </tbody>
+                <tfoot>
+                    <tr class="border-t-2 border-slate-900 bg-slate-900 text-white font-bold text-sm">
+                        <td colspan="2" class="py-2.5 px-3 uppercase tracking-wider">Total Bid Amount</td>
+                        <td class="py-2.5 px-3 text-right mono">${formatCurrency(totalBid, 2)}</td>
+                    </tr>
+                </tfoot>
+            `;
+
+            table.innerHTML = html;
+        }
+
+        // ============================================================================
+        // 7. LABOR RATES & UI HELPERS
+        // ============================================================================
+        function toggleLaborModal() {
+            const modal = document.getElementById('laborModal');
+            modal.classList.toggle('hidden');
+            if (!modal.classList.contains('hidden')) {
+                renderLaborRatesModal();
+            }
+        }
+
+        function renderLaborRatesModal() {
+            const container = document.getElementById('laborRatesList');
+            container.innerHTML = projectState.laborRates.map((lr, idx) => `
+                <div class="flex items-center gap-2">
+                    <input type="text" value="${escapeHtml(lr.name)}" aria-label="Trade Name"
+                        onchange="projectState.laborRates[${idx}].name = this.value; persistStateOffline();"
+                        class="flex-1 border border-slate-300 rounded px-2 py-1">
+                    <div class="flex items-center border border-slate-300 rounded px-2 py-1 bg-slate-50">
+                        <span class="text-slate-400 mr-1">$</span>
+                        <input type="number" value="${lr.rate}" aria-label="Hourly Rate"
+                            onchange="projectState.laborRates[${idx}].rate = parseFloat(this.value) || 0; persistStateOffline();"
+                            class="w-16 bg-transparent text-right mono focus:outline-none">
+                        <span class="text-slate-400 ml-1">/hr</span>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function addLaborRate() {
+            projectState.laborRates.push({ id: uid(), name: "Custom Trade", rate: 40 });
+            renderLaborRatesModal();
+            persistStateOffline();
+        }
+
+        function applyQuickLaborRate(nodeId) {
+            const found = findNodeAndParent(projectState.tree, nodeId);
+            if (!found || !projectState.laborRates.length) return;
+            const currentCost = found.node.cost;
+            const matchIdx = projectState.laborRates.findIndex(r => r.rate === currentCost);
+            const nextRate = projectState.laborRates[(matchIdx + 1) % projectState.laborRates.length];
+            found.node.cost = nextRate.rate;
+            renderWorkspace();
+        }
+
+        function updateProjectMeta(key, val) {
+            projectState[key] = val;
+            renderClientBid();
+            persistStateOffline();
+        }
+
+        function updateFinancialParams() {
+            projectState.materialTax = (parseFloat(document.getElementById('matTaxInput').value) || 0) / 100;
+            projectState.profitMargin = (parseFloat(document.getElementById('marginInput').value) || 0) / 100;
+            updateRollupHeader();
+            renderClientBid();
+            persistStateOffline();
+        }
+
+        function switchTab(tabId) {
+            ['workspace', 'client'].forEach(t => {
+                document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== tabId);
+                const btn = document.getElementById(`tabBtn-${t}`);
+                btn.setAttribute('aria-selected', t === tabId ? 'true' : 'false');
+                if (t === tabId) {
+                    btn.className = "px-2.5 py-1 text-xs font-medium rounded bg-amber-500 text-slate-950 transition";
+                } else {
+                    btn.className = "px-2.5 py-1 text-xs font-medium rounded text-slate-300 hover:text-white transition";
+                }
+            });
+            document.getElementById('workspaceToolbar').classList.toggle('hidden', tabId !== 'workspace');
+        }
+
+        function escapeHtml(str) {
+            return String(str ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        // Boot app: open IndexedDB, restore offline state, handle OS launch intents, and init PWA
+        window.onload = async function() {
+            const restored = await restoreOfflineState();
+            if (!restored) {
+                loadProject2WithRoofingExample();
+            } else {
+                renderWorkspace(false);
+            }
+            handleOsLaunchIntents();
+            await initPwaInstallability();
+        };
+    </script>
+</body>
+</html>
