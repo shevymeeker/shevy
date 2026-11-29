@@ -144,6 +144,26 @@
                 border-radius: 0 !important;
                 padding: 0 !important;
                 max-width: 100% !important;
+                overflow: visible !important;
+            }
+            #clientBidTable {
+                border-collapse: collapse;
+            }
+            #clientBidTable thead {
+                display: table-header-group;
+            }
+            #clientBidTable tbody.division-group {
+                break-inside: avoid;
+                page-break-inside: avoid;
+            }
+            #clientBidTable tr {
+                break-inside: avoid;
+                page-break-inside: avoid;
+            }
+            #clientBidTable tfoot {
+                display: table-row-group;
+                break-inside: avoid;
+                page-break-inside: avoid;
             }
         }
     </style>
@@ -1740,7 +1760,6 @@
                         <th class="text-right pb-2.5 font-semibold w-36">Amount</th>
                     </tr>
                 </thead>
-                <tbody>
             `;
 
             function renderClientNodes(nodes, currentDepth, parentMultiplier = 1) {
@@ -1752,6 +1771,7 @@
                         divIndex += 1;
                         const num = String(divIndex).padStart(2, '0');
                         const divColor = divisionPalette[(divIndex - 1) % divisionPalette.length];
+                        html += `<tbody class="division-group">`;
                         if (useColorDivisions) {
                             html += `
                                 <tr class="border-t border-black/15">
@@ -1775,6 +1795,11 @@
                                 </tr>
                             `;
                         }
+                        if (!isLeaf && currentDepth < maxClientDepth) {
+                            const nextMultiplier = parentMultiplier * parseNumeric(node.qty, 1);
+                            renderClientNodes(node.children, currentDepth + 1, nextMultiplier);
+                        }
+                        html += `</tbody>`;
                     } else {
                         const indent = 24 + (currentDepth - 2) * 16;
                         const isSubDetail = currentDepth > 2;
@@ -1794,10 +1819,10 @@
                                 </td>
                             </tr>
                         `;
-                    }
-                    if (!isLeaf && currentDepth < maxClientDepth) {
-                        const nextMultiplier = parentMultiplier * parseNumeric(node.qty, 1);
-                        renderClientNodes(node.children, currentDepth + 1, nextMultiplier);
+                        if (!isLeaf && currentDepth < maxClientDepth) {
+                            const nextMultiplier = parentMultiplier * parseNumeric(node.qty, 1);
+                            renderClientNodes(node.children, currentDepth + 1, nextMultiplier);
+                        }
                     }
                 }
             }
@@ -1805,7 +1830,6 @@
             renderClientNodes(projectState.tree, 1, 1);
 
             html += `
-                </tbody>
                 <tfoot>
                     <tr class="border-t-2 border-[#141416]">
                         <td class="pt-5 pb-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-[#141416]">Total Bid Amount</td>
