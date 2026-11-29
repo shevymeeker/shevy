@@ -1,112 +1,112 @@
 {
-"id": "./?source=pwa",
-"name": "BuildTree — Construction Estimator",
-"short_name": "BuildTree",
-"description": "Recursive construction cost estimator with offline storage and printable client bid sheets.",
-"start_url": "./",
-"scope": "./",
-"display": "standalone",
-"display_override": [
-"window-controls-overlay",
-"standalone",
-"minimal-ui"
-],
-"background_color": "#f8fafc",
-"theme_color": "#0f172a",
-"categories": [
-"business",
-"productivity",
-"finance"
-],
-"prefer_related_applications": false,
-"launch_handler": {
-"client_mode": [
-"focus-existing",
-"auto"
-]
-},
-"shortcuts": [
-{
-"name": "New Estimate",
-"short_name": "New",
-"url": "./?action=new",
-"icons": [
-{
-"src": "./icon-192.png",
-"sizes": "192x192",
-"type": "image/png"
-}
-]
-},
-{
-"name": "Bid Sheet",
-"short_name": "Bid Sheet",
-"url": "./?tab=client",
-"icons": [
-{
-"src": "./icon-192.png",
-"sizes": "192x192",
-"type": "image/png"
-}
-]
-}
-],
-"file_handlers": [
-{
-"action": "./",
-"accept": {
-"application/json": [
-".json",
-".buildtree"
-]
-}
-}
-],
-"share_target": {
-"action": "./",
-"method": "GET",
-"params": {
-"title": "share_title",
-"text": "share_text",
-"url": "share_url"
-}
-},
-"protocol_handlers": [
-{
-"protocol": "web+buildtree",
-"url": "./?uri=%s"
-}
-],
-"icons": [
-{
-"src": "./icon-192.png",
-"sizes": "192x192",
-"type": "image/png",
-"purpose": "any"
-},
-{
-"src": "./icon-192.png",
-"sizes": "192x192",
-"type": "image/png",
-"purpose": "maskable"
-},
-{
-"src": "./icon-512.png",
-"sizes": "512x512",
-"type": "image/png",
-"purpose": "any"
-},
-{
-"src": "./icon-512.png",
-"sizes": "512x512",
-"type": "image/png",
-"purpose": "maskable"
-},
-{
-"src": "./icon.svg",
-"sizes": "any",
-"type": "image/svg+xml",
-"purpose": "any"
-}
-]
+  "id": "./?source=pwa",
+  "name": "Estimating-pwa",
+  "short_name": "Estimating-pwa",
+  "description": "Recursive construction cost estimator with offline storage and printable bid sheets.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": [
+    "window-controls-overlay",
+    "standalone",
+    "minimal-ui"
+  ],
+  "background_color": "#0e0e10",
+  "theme_color": "#0e0e10",
+  "categories": [
+    "business",
+    "productivity",
+    "finance"
+  ],
+  "prefer_related_applications": false,
+  "launch_handler": {
+    "client_mode": [
+      "focus-existing",
+      "auto"
+    ]
+  },
+  "shortcuts": [
+    {
+      "name": "New Estimate",
+      "short_name": "New",
+      "url": "./?action=new",
+      "icons": [
+        {
+          "src": "./icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Bid Sheet",
+      "short_name": "Bid Sheet",
+      "url": "./?tab=client",
+      "icons": [
+        {
+          "src": "./icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    }
+  ],
+  "file_handlers": [
+    {
+      "action": "./",
+      "accept": {
+        "application/json": [
+          ".json",
+          ".estimating-pwa"
+        ]
+      }
+    }
+  ],
+  "share_target": {
+    "action": "./",
+    "method": "GET",
+    "params": {
+      "title": "share_title",
+      "text": "share_text",
+      "url": "share_url"
+    }
+  },
+  "protocol_handlers": [
+    {
+      "protocol": "web+estimating-pwa",
+      "url": "./?uri=%s"
+    }
+  ],
+  "icons": [
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
 }
