@@ -1,80 +1,117 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="dark">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <title>BuildTree PWA — Recursive Construction Estimator</title>
+    <title>Estimating-pwa</title>
 
-    <!-- PWA & Installability Metadata (MDN Standards + Cross-Platform Support) -->
-    <meta name="description" content="Ultra-compact recursive construction cost estimator with infinite task breakdown, live financial rollups, IndexedDB offline storage, and printable client bid sheets.">
-    <meta name="theme-color" content="#0f172a" media="(prefers-color-scheme: light)">
-    <meta name="theme-color" content="#020617" media="(prefers-color-scheme: dark)">
-    <meta name="application-name" content="BuildTree">
+    <meta name="description" content="Recursive construction cost estimator with offline storage and printable bid sheets.">
+    <meta name="theme-color" content="#0e0e10" media="(prefers-color-scheme: dark)">
+    <meta name="theme-color" content="#f5f4ef" media="(prefers-color-scheme: light)">
+    <meta name="application-name" content="Estimating-pwa">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <meta name="apple-mobile-web-app-title" content="BuildTree">
+    <meta name="apple-mobile-web-app-title" content="Estimating-pwa">
 
-    <!-- Web App Manifest & Icons -->
     <link rel="manifest" href="./manifest.json">
     <link rel="icon" type="image/svg+xml" href="./icon.svg">
     <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
-    <link rel="apple-touch-icon" sizes="192x192" href="./icon-192.png">
+    <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
 
     <script src="https://cdn.tailwindcss.com"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Plus Jakarta Sans', 'system-ui', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace']
+                    },
+                    colors: {
+                        obsidian: '#0e0e10',
+                        surface: '#161619',
+                        elevated: '#1e1e22',
+                        alabaster: '#f5f4ef',
+                        paper: '#fcfbf8',
+                        signal: '#9D2235'
+                    }
+                }
+            }
+        };
+    </script>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
     <style>
+        :root {
+            --bg-app: #f5f4ef;
+            --bg-surface: #fcfbf8;
+            --bg-elevated: #eceae2;
+            --border-hairline: rgba(20, 20, 22, 0.09);
+            --text-primary: #141416;
+            --text-muted: #6b6b73;
+            --accent: #9D2235;
+        }
+        html.dark {
+            --bg-app: #0e0e10;
+            --bg-surface: #151518;
+            --bg-elevated: #1e1e23;
+            --border-hairline: rgba(255, 255, 255, 0.08);
+            --text-primary: #f4f3ee;
+            --text-muted: #8a8a93;
+            --accent: #9D2235;
+        }
         body {
-            font-family: 'Inter', sans-serif;
-            background-color: #f8fafc;
-            color: #0f172a;
+            font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+            background-color: var(--bg-app);
+            color: var(--text-primary);
+            -webkit-font-smoothing: antialiased;
         }
         .mono {
             font-family: 'JetBrains Mono', monospace;
             font-variant-numeric: tabular-nums;
         }
-        /* Custom ultra-compact scrollbars */
+        .hairline {
+            border-color: var(--border-hairline);
+        }
+        .surface-card {
+            background-color: var(--bg-surface);
+            border: 1px solid var(--border-hairline);
+        }
         ::-webkit-scrollbar {
-            width: 6px;
-            height: 6px;
+            width: 5px;
+            height: 5px;
         }
         ::-webkit-scrollbar-track {
-            background: #f1f5f9;
+            background: transparent;
         }
         ::-webkit-scrollbar-thumb {
-            background: #cbd5e1;
-            border-radius: 3px;
+            background: rgba(138, 138, 147, 0.28);
+            border-radius: 999px;
         }
         ::-webkit-scrollbar-thumb:hover {
-            background: #94a3b8;
+            background: rgba(138, 138, 147, 0.5);
         }
-        /* Tree guide lines */
-        .tree-line {
-            position: relative;
+        input[type="number"]::-webkit-inner-spin-button,
+        input[type="number"]::-webkit-outer-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
         }
-        .tree-line::before {
-            content: '';
-            position: absolute;
-            top: 0;
-            bottom: 0;
-            left: -10px;
-            width: 1px;
-            background-color: #e2e8f0;
+        input[type="number"] {
+            -moz-appearance: textfield;
         }
-        /* Standalone PWA safe-area spacing for iOS/Android notches */
         @media (display-mode: standalone) {
             header {
                 padding-top: env(safe-area-inset-top);
             }
         }
-        /* Window Controls Overlay (Desktop PWA Titlebar Integration) */
         @media (display-mode: window-controls-overlay) {
             header {
                 -webkit-app-region: drag;
                 app-region: drag;
                 padding-left: env(titlebar-area-x, 0px);
                 padding-right: calc(100vw - env(titlebar-area-x, 0px) - env(titlebar-area-width, 100vw));
-                min-height: env(titlebar-area-height, 44px);
+                min-height: env(titlebar-area-height, 48px);
             }
             header button,
             header input,
@@ -84,7 +121,6 @@
                 app-region: no-drag;
             }
         }
-        /* Accessibility: Respect reduced motion preference */
         @media (prefers-reduced-motion: reduce) {
             *, *::before, *::after {
                 animation-duration: 0.01ms !important;
@@ -92,77 +128,102 @@
             }
         }
         @media print {
+            @page {
+                margin: 0.6in;
+            }
             .no-print { display: none !important; }
-            .print-only { display: block !important; }
-            body { background: white; }
+            body {
+                background: #ffffff !important;
+                color: #141416 !important;
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
+            #bidSheetDoc {
+                box-shadow: none !important;
+                border: none !important;
+                border-radius: 0 !important;
+                padding: 0 !important;
+                max-width: 100% !important;
+            }
         }
     </style>
 </head>
-<body class="min-h-screen flex flex-col">
+<body class="min-h-screen flex flex-col selection:bg-signal/25 selection:text-signal">
 
-    <!-- Accessibility: Skip to Main Content -->
-    <a href="#mainWorkspace" class="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:px-3 focus:py-1.5 focus:bg-amber-500 focus:text-slate-950 focus:rounded focus:text-xs focus:font-bold">
-        Skip to Estimator Workspace
+    <a href="#mainWorkspace" class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:px-3 focus:py-1.5 focus:bg-signal focus:text-white focus:rounded-lg focus:text-xs focus:font-semibold">
+        Skip to Workspace
     </a>
 
-    <!-- Top Sticky Command Bar (Frugal, Informative & WCO-Ready) -->
-    <header class="sticky top-0 z-30 bg-slate-900 text-white border-b border-slate-800 shadow-sm no-print">
-        <div class="max-w-7xl mx-auto px-3 py-2 flex flex-wrap items-center justify-between gap-2">
-            <!-- Brand, Project Title & Offline Indicator -->
-            <div class="flex items-center gap-2 min-w-0">
-                <input id="projectNameInput" type="text" value="Untitled Estimate" aria-label="Project Name"
-                    class="bg-transparent font-semibold text-sm text-white focus:bg-slate-800 focus:outline-none px-2 py-1 rounded border border-transparent focus:border-slate-700 w-40 sm:w-56 truncate"
-                    oninput="updateProjectMeta('name', this.value)" placeholder="Project Name">
-                <span id="offlineBadge" class="hidden px-1.5 py-0.5 rounded bg-amber-500/20 border border-amber-500/40 text-amber-300 text-[10px] font-semibold uppercase tracking-wider shrink-0" role="status">
+    <header class="sticky top-0 z-30 backdrop-blur-xl bg-[#f5f4ef]/85 dark:bg-[#0e0e10]/85 border-b hairline no-print">
+        <div class="max-w-7xl mx-auto px-3 sm:px-5 py-2.5 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-2.5 min-w-0">
+                <div class="w-7 h-7 rounded-lg bg-[#141416] dark:bg-[#1e1e23] border hairline flex items-center justify-center shrink-0">
+                    <span class="w-2.5 h-2.5 rounded-full bg-signal"></span>
+                </div>
+                <div class="flex flex-col min-w-0">
+                    <span class="text-[10px] font-semibold uppercase tracking-[0.14em] text-[#6b6b73] dark:text-[#8a8a93] leading-none">Estimating-pwa</span>
+                    <input id="projectNameInput" type="text" value="Untitled Estimate" aria-label="Project Name"
+                        class="bg-transparent font-semibold text-sm text-[#141416] dark:text-[#f4f3ee] focus:bg-black/5 dark:focus:bg-white/5 focus:outline-none px-1.5 -ml-1.5 py-0.5 rounded-md w-40 sm:w-56 truncate transition"
+                        oninput="updateProjectMeta('name', this.value)" placeholder="Project Name">
+                </div>
+                <span id="offlineBadge" class="hidden px-2 py-0.5 rounded-full bg-signal/15 border border-signal/30 text-signal text-[10px] font-semibold uppercase tracking-wider shrink-0" role="status">
                     Offline
                 </span>
             </div>
 
-            <!-- Live Financial Rollup Pills -->
-            <div class="flex items-center gap-2 sm:gap-4 bg-slate-950/80 px-3 py-1.5 rounded-lg border border-slate-800 text-xs">
-                <div class="hidden md:flex items-center gap-3 border-r border-slate-800 pr-3">
+            <div class="flex items-center gap-4 px-3.5 py-1.5 rounded-xl bg-black/[0.03] dark:bg-white/[0.03] border hairline">
+                <div class="hidden lg:flex items-center gap-4 border-r hairline pr-4">
                     <div>
-                        <span class="text-slate-400 text-[10px] block uppercase">Mat</span>
-                        <span id="statMat" class="mono font-medium text-emerald-400">$0</span>
+                        <span class="text-[9px] font-semibold uppercase tracking-[0.12em] text-[#6b6b73] dark:text-[#8a8a93] block">Mat</span>
+                        <span id="statMat" class="mono text-xs font-medium text-emerald-600 dark:text-emerald-400">$0</span>
                     </div>
                     <div>
-                        <span class="text-slate-400 text-[10px] block uppercase">Lab</span>
-                        <span id="statLab" class="mono font-medium text-sky-400">$0</span>
+                        <span class="text-[9px] font-semibold uppercase tracking-[0.12em] text-[#6b6b73] dark:text-[#8a8a93] block">Lab</span>
+                        <span id="statLab" class="mono text-xs font-medium text-sky-600 dark:text-sky-400">$0</span>
                     </div>
                     <div>
-                        <span class="text-slate-400 text-[10px] block uppercase">Sub</span>
-                        <span id="statSub" class="mono font-medium text-amber-400">$0</span>
+                        <span class="text-[9px] font-semibold uppercase tracking-[0.12em] text-[#6b6b73] dark:text-[#8a8a93] block">Sub</span>
+                        <span id="statSub" class="mono text-xs font-medium text-violet-600 dark:text-violet-400">$0</span>
+                    </div>
+                    <div>
+                        <span class="text-[9px] font-semibold uppercase tracking-[0.12em] text-[#6b6b73] dark:text-[#8a8a93] block">Tax</span>
+                        <span id="statTax" class="mono text-xs font-medium text-amber-600 dark:text-amber-400">$0.00</span>
                     </div>
                 </div>
-                <div class="flex items-center gap-3">
+                <div class="flex items-center gap-4">
                     <div class="text-right">
-                        <span class="text-slate-400 text-[10px] block uppercase tracking-wider">Base Cost</span>
-                        <span id="statBase" class="mono font-semibold text-slate-200">$0.00</span>
+                        <span class="text-[9px] font-semibold uppercase tracking-[0.12em] text-[#6b6b73] dark:text-[#8a8a93] block">Base</span>
+                        <span id="statBase" class="mono text-xs font-medium text-[#141416] dark:text-[#d4d4d8]">$0.00</span>
                     </div>
-                    <div class="text-right pl-2 border-l border-slate-800">
-                        <span class="text-amber-400 text-[10px] block uppercase font-semibold tracking-wider">Total Bid</span>
-                        <span id="statTotalBid" class="mono font-bold text-sm sm:text-base text-white">$0.00</span>
+                    <div class="text-right pl-3 border-l hairline">
+                        <span class="text-[9px] font-semibold uppercase tracking-[0.12em] text-signal block">Total Bid</span>
+                        <span id="statTotalBid" class="mono text-sm sm:text-base font-semibold text-[#141416] dark:text-white">$0.00</span>
                     </div>
                 </div>
             </div>
 
-            <!-- Mode Switcher & PWA Controls -->
             <div class="flex items-center gap-1.5">
-                <button id="headerInstallBtn" onclick="triggerInstallPrompt()" class="hidden px-2.5 py-1 text-xs font-semibold rounded bg-emerald-500 hover:bg-emerald-400 text-slate-950 transition flex items-center gap-1" aria-label="Install BuildTree">
-                    <span aria-hidden="true">⬇</span>
+                <button id="headerInstallBtn" onclick="triggerInstallPrompt()" class="hidden px-2.5 py-1.5 text-xs font-semibold rounded-lg bg-signal hover:bg-signal/90 text-white transition flex items-center gap-1.5" aria-label="Install Estimating-pwa">
+                    <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
                     <span>Install</span>
                 </button>
 
-                <button onclick="shareCurrentEstimate()" title="Share Estimate" aria-label="Share Estimate"
-                    class="px-2 py-1 text-xs font-medium rounded bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition">
-                    Share
+                <button onclick="shareCurrentEstimate()" title="Share" aria-label="Share Estimate"
+                    class="p-1.5 rounded-lg border hairline bg-transparent hover:bg-black/5 dark:hover:bg-white/5 text-[#6b6b73] dark:text-[#a1a1aa] hover:text-[#141416] dark:hover:text-white transition">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
                 </button>
 
-                <div class="inline-flex rounded-md bg-slate-800 p-0.5 border border-slate-700" role="tablist" aria-label="Workspace View">
-                    <button onclick="switchTab('workspace')" id="tabBtn-workspace" role="tab" aria-selected="true" class="px-2.5 py-1 text-xs font-medium rounded bg-amber-500 text-slate-950 transition">
+                <button onclick="toggleTheme()" id="themeToggleBtn" title="Toggle Theme" aria-label="Toggle Light/Dark Theme"
+                    class="p-1.5 rounded-lg border hairline bg-transparent hover:bg-black/5 dark:hover:bg-white/5 text-[#6b6b73] dark:text-[#a1a1aa] hover:text-[#141416] dark:hover:text-white transition">
+                    <svg id="themeIconSun" class="w-4 h-4 hidden dark:block" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
+                    <svg id="themeIconMoon" class="w-4 h-4 block dark:hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+                </button>
+
+                <div class="inline-flex rounded-lg bg-black/[0.04] dark:bg-white/[0.04] p-0.5 border hairline" role="tablist" aria-label="View">
+                    <button onclick="switchTab('workspace')" id="tabBtn-workspace" role="tab" aria-selected="true" class="px-3 py-1 text-xs font-semibold rounded-md bg-[#141416] text-white dark:bg-[#f4f3ee] dark:text-[#0e0e10] transition">
                         Estimate
                     </button>
-                    <button onclick="switchTab('client')" id="tabBtn-client" role="tab" aria-selected="false" class="px-2.5 py-1 text-xs font-medium rounded text-slate-300 hover:text-white transition">
+                    <button onclick="switchTab('client')" id="tabBtn-client" role="tab" aria-selected="false" class="px-3 py-1 text-xs font-medium rounded-md text-[#6b6b73] dark:text-[#8a8a93] hover:text-[#141416] dark:hover:text-white transition">
                         Bid Sheet
                     </button>
                 </div>
@@ -170,52 +231,58 @@
         </div>
     </header>
 
-    <!-- Sub-Toolbar: Saved Projects (IndexedDB), Presets, Tax/Margin & Depth Controls -->
-    <div id="workspaceToolbar" class="bg-white border-b border-slate-200 px-3 py-1.5 text-xs no-print">
-        <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2">
-            <!-- Left: IndexedDB Project Switcher & File Actions -->
+    <div id="workspaceToolbar" class="border-b hairline bg-[#fcfbf8]/70 dark:bg-[#121215]/70 backdrop-blur-md px-3 sm:px-5 py-2 text-xs no-print">
+        <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2.5">
             <div class="flex flex-wrap items-center gap-1.5">
-                <select id="savedProjectsSelect" onchange="switchSavedProject(this.value)" aria-label="Saved Estimates"
-                    class="px-2 py-1 rounded border border-slate-300 bg-slate-50 text-slate-800 font-medium max-w-[150px] truncate focus:outline-none focus:border-slate-900">
-                    <option value="">Saved Projects...</option>
-                </select>
-                <button onclick="createNewBlankProject()" class="px-2 py-1 rounded border border-slate-200 hover:bg-slate-100 text-slate-700 font-medium transition">
+                <div class="inline-flex items-center gap-1">
+                    <select id="savedProjectsSelect" onchange="switchSavedProject(this.value)" aria-label="Saved Estimates"
+                        class="px-2.5 py-1.5 rounded-lg border hairline bg-white dark:bg-[#1a1a1f] text-[#141416] dark:text-[#f4f3ee] font-medium max-w-[165px] truncate focus:outline-none focus:border-signal transition">
+                        <option value="">Saved Projects...</option>
+                    </select>
+                    <button onclick="deleteCurrentProject()" title="Delete Current Project" aria-label="Delete Current Project"
+                        class="p-1.5 rounded-lg border hairline hover:bg-rose-500/15 hover:border-rose-500/30 text-[#6b6b73] dark:text-[#a1a1aa] hover:text-rose-500 transition">
+                        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
+                    </button>
+                </div>
+                <button onclick="createNewBlankProject()" class="px-2.5 py-1.5 rounded-lg border hairline hover:bg-black/5 dark:hover:bg-white/5 text-[#141416] dark:text-[#e4e4e7] font-medium transition">
                     + New
                 </button>
-                <button onclick="loadProject2WithRoofingExample()" class="px-2 py-1 rounded border border-slate-200 hover:bg-slate-100 text-slate-700 font-medium transition">
+                <button onclick="loadProject2WithRoofingExample(true)" class="px-2.5 py-1.5 rounded-lg border hairline hover:bg-black/5 dark:hover:bg-white/5 text-[#6b6b73] dark:text-[#a1a1aa] hover:text-[#141416] dark:hover:text-white font-medium transition">
                     Sample
                 </button>
-                <label class="px-2 py-1 rounded border border-slate-200 hover:bg-slate-100 text-slate-700 font-medium cursor-pointer transition">
+                <label class="px-2.5 py-1.5 rounded-lg border hairline hover:bg-black/5 dark:hover:bg-white/5 text-[#6b6b73] dark:text-[#a1a1aa] hover:text-[#141416] dark:hover:text-white font-medium cursor-pointer transition">
                     Import
                     <input type="file" accept=".json,application/json" class="hidden" onchange="importJsonFile(event)">
                 </label>
-                <button onclick="exportJsonFile()" class="px-2 py-1 rounded border border-slate-200 hover:bg-slate-100 text-slate-700 font-medium transition">
+                <button onclick="exportJsonFile()" class="px-2.5 py-1.5 rounded-lg border hairline hover:bg-black/5 dark:hover:bg-white/5 text-[#6b6b73] dark:text-[#a1a1aa] hover:text-[#141416] dark:hover:text-white font-medium transition">
                     Export
                 </button>
+                <input id="clientNameInput" type="text" value="" aria-label="Client Name" placeholder="Client / Prepared for..."
+                    oninput="updateProjectMeta('clientName', this.value)"
+                    class="px-2.5 py-1.5 rounded-lg border hairline bg-white dark:bg-[#1a1a1f] text-[#141416] dark:text-[#f4f3ee] placeholder:text-[#8a8a93] w-40 sm:w-48 focus:outline-none focus:border-signal transition">
             </div>
 
-            <!-- Right: Depth & Tax/Profit Controls -->
             <div class="flex flex-wrap items-center gap-3">
-                <div class="flex items-center gap-1 bg-slate-100 p-0.5 rounded border border-slate-200">
-                    <button onclick="foldToDepth(1)" class="px-1.5 py-0.5 rounded hover:bg-white text-slate-700 font-medium">Divisions</button>
-                    <button onclick="foldToDepth(2)" class="px-1.5 py-0.5 rounded hover:bg-white text-slate-700 font-medium">Tasks</button>
-                    <button onclick="foldToDepth(99)" class="px-1.5 py-0.5 rounded hover:bg-white text-slate-700 font-medium">All</button>
+                <div class="flex items-center gap-0.5 bg-black/[0.04] dark:bg-white/[0.04] p-0.5 rounded-lg border hairline">
+                    <button onclick="foldToDepth(1)" class="px-2 py-1 rounded-md hover:bg-white dark:hover:bg-[#222228] text-[#6b6b73] dark:text-[#a1a1aa] hover:text-[#141416] dark:hover:text-white font-medium transition">Divisions</button>
+                    <button onclick="foldToDepth(2)" class="px-2 py-1 rounded-md hover:bg-white dark:hover:bg-[#222228] text-[#6b6b73] dark:text-[#a1a1aa] hover:text-[#141416] dark:hover:text-white font-medium transition">Tasks</button>
+                    <button onclick="foldToDepth(99)" class="px-2 py-1 rounded-md hover:bg-white dark:hover:bg-[#222228] text-[#6b6b73] dark:text-[#a1a1aa] hover:text-[#141416] dark:hover:text-white font-medium transition">All</button>
                 </div>
 
-                <div class="flex items-center gap-2 border-l border-slate-200 pl-3">
-                    <label class="flex items-center gap-1 text-slate-600">
-                        <span>Tax %</span>
-                        <input id="matTaxInput" type="number" step="0.1" min="0" value="6.0" 
-                            class="w-12 px-1 py-0.5 border border-slate-300 rounded mono text-right focus:outline-none focus:border-amber-500"
+                <div class="flex items-center gap-2.5 pl-3 border-l hairline">
+                    <label class="flex items-center gap-1.5 text-[#6b6b73] dark:text-[#8a8a93]">
+                        <span class="text-[11px] font-medium">Tax %</span>
+                        <input id="matTaxInput" type="number" step="0.1" min="0" value="6.0"
+                            class="w-12 px-1.5 py-1 border hairline bg-white dark:bg-[#1a1a1f] text-[#141416] dark:text-[#f4f3ee] rounded-md mono text-right focus:outline-none focus:border-signal transition"
                             oninput="updateFinancialParams()">
                     </label>
-                    <label class="flex items-center gap-1 text-slate-600">
-                        <span>Margin %</span>
-                        <input id="marginInput" type="number" step="0.5" min="0" value="0" 
-                            class="w-12 px-1 py-0.5 border border-slate-300 rounded mono text-right focus:outline-none focus:border-amber-500"
+                    <label class="flex items-center gap-1.5 text-[#6b6b73] dark:text-[#8a8a93]">
+                        <span class="text-[11px] font-medium">Margin %</span>
+                        <input id="marginInput" type="number" step="0.5" min="0" max="99.9" value="0"
+                            class="w-12 px-1.5 py-1 border hairline bg-white dark:bg-[#1a1a1f] text-[#141416] dark:text-[#f4f3ee] rounded-md mono text-right focus:outline-none focus:border-signal transition"
                             oninput="updateFinancialParams()">
                     </label>
-                    <button onclick="toggleLaborModal()" class="px-2 py-0.5 rounded bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium border border-slate-200">
+                    <button onclick="toggleLaborModal()" class="px-2.5 py-1 rounded-lg border hairline bg-black/[0.03] dark:bg-white/[0.04] hover:bg-black/[0.07] dark:hover:bg-white/[0.08] text-[#141416] dark:text-[#e4e4e7] font-medium transition">
                         Rates
                     </button>
                 </div>
@@ -223,136 +290,178 @@
         </div>
     </div>
 
-    <!-- MAIN CONTENT CONTAINER -->
-    <main id="mainWorkspace" class="flex-1 max-w-7xl w-full mx-auto p-2 sm:p-3">
+    <main id="mainWorkspace" class="flex-1 max-w-7xl w-full mx-auto p-3 sm:p-5">
 
-        <!-- TAB 1: ULTRA-FRUGAL RECURSIVE ESTIMATOR WORKSPACE -->
         <section id="tab-workspace" aria-label="Estimate Workspace">
-            <!-- The Tree Table Card -->
-            <div class="bg-white rounded-lg border border-slate-200 shadow-sm overflow-hidden">
-                <!-- Table Header -->
-                <div class="grid grid-cols-12 bg-slate-100 border-b border-slate-200 text-[11px] font-semibold uppercase tracking-wider text-slate-500 py-1.5 px-2 select-none">
-                    <div class="col-span-6 sm:col-span-5">Item</div>
+            <div class="surface-card rounded-2xl overflow-hidden shadow-[0_1px_2px_rgba(0,0,0,0.04)] dark:shadow-none">
+                <div class="grid grid-cols-12 bg-black/[0.025] dark:bg-white/[0.02] border-b hairline text-[10px] font-semibold uppercase tracking-[0.12em] text-[#6b6b73] dark:text-[#8a8a93] py-2.5 px-3 select-none">
+                    <div class="col-span-6 sm:col-span-4">Line Item</div>
                     <div class="col-span-2 sm:col-span-1 text-center">Type</div>
-                    <div class="hidden sm:block sm:col-span-2 text-right pr-2">Qty &times; Cost</div>
-                    <div class="col-span-2 sm:col-span-2 text-right pr-2">Total</div>
-                    <div class="col-span-2 sm:col-span-2 text-right pr-1"></div>
+                    <div class="hidden sm:block sm:col-span-3 text-right pr-3">Qty &middot; Unit &times; Rate</div>
+                    <div class="col-span-2 sm:col-span-2 text-right pr-3">Subtotal</div>
+                    <div class="col-span-2 sm:col-span-2 text-right"></div>
                 </div>
 
-                <!-- Dynamic Tree Rows Container -->
-                <div id="treeContainer" class="divide-y divide-slate-100 text-xs">
-                    <!-- Populated via JS -->
-                </div>
+                <div id="treeContainer" class="divide-y hairline text-xs"></div>
 
-                <!-- Default Blank Empty State -->
-                <div id="emptyState" class="hidden py-8 px-4 text-center">
+                <div id="emptyState" class="hidden py-14 px-4 text-center">
+                    <p class="text-xs text-[#6b6b73] dark:text-[#8a8a93] mb-4">No divisions yet. Start from a template or add a division below.</p>
                     <div class="flex flex-wrap items-center justify-center gap-2">
-                        <button onclick="seedQuickDivisions()" class="px-3 py-1.5 rounded bg-slate-100 text-slate-700 border border-slate-200 text-xs font-medium hover:bg-slate-200 transition">
+                        <button onclick="seedQuickDivisions()" class="px-3.5 py-2 rounded-xl border hairline bg-black/[0.03] dark:bg-white/[0.04] hover:bg-black/[0.07] dark:hover:bg-white/[0.08] text-xs font-medium transition">
                             + Standard Divisions
                         </button>
-                        <button onclick="loadProject2WithRoofingExample()" class="px-3 py-1.5 rounded bg-slate-100 text-slate-700 border border-slate-200 text-xs font-medium hover:bg-slate-200 transition">
-                            Load Project 2
+                        <button onclick="loadProject2WithRoofingExample(true)" class="px-3.5 py-2 rounded-xl bg-signal text-white text-xs font-semibold hover:bg-signal/90 transition">
+                            Load Sample Estimate
                         </button>
                     </div>
                 </div>
 
-                <!-- Quick-Add Division Footer Bar -->
-                <div class="bg-slate-50 border-t border-slate-200 p-1.5 flex items-center gap-1.5">
-                    <input id="quickDivName" type="text" placeholder="+ New Division..." aria-label="New Division Name"
-                        class="flex-1 bg-white border border-slate-300 rounded px-2.5 py-1 text-xs focus:outline-none focus:border-slate-900"
+                <div class="bg-black/[0.02] dark:bg-white/[0.02] border-t hairline p-2.5 flex items-center gap-2">
+                    <input id="quickDivName" type="text" placeholder="Add new division..." aria-label="New Division Name"
+                        class="flex-1 bg-white dark:bg-[#1a1a1f] border hairline rounded-xl px-3 py-2 text-xs text-[#141416] dark:text-[#f4f3ee] placeholder:text-[#8a8a93] focus:outline-none focus:border-signal transition"
                         onkeydown="if(event.key==='Enter') handleQuickAddDivision()">
-                    <button onclick="handleQuickAddDivision()" class="px-3 py-1 bg-slate-900 text-white rounded text-xs font-medium hover:bg-slate-800 transition shrink-0">
+                    <button onclick="handleQuickAddDivision()" class="px-4 py-2 bg-[#141416] dark:bg-[#f4f3ee] text-white dark:text-[#0e0e10] rounded-xl text-xs font-semibold hover:opacity-90 transition shrink-0">
                         Add Division
                     </button>
                 </div>
             </div>
         </section>
 
-        <!-- TAB 2: CLIENT BID SHEET -->
-        <section id="tab-client" class="hidden space-y-3" aria-label="Client Bid Sheet">
-            <div class="bg-white rounded-lg border border-slate-200 p-2.5 flex flex-wrap items-center justify-between gap-2 no-print">
-                <div class="flex items-center gap-3 text-xs">
-                    <label class="inline-flex items-center gap-1.5 cursor-pointer">
-                        <input type="radio" name="clientDepth" value="1" onchange="renderClientBid()" class="accent-slate-900">
-                        <span>Divisions</span>
-                    </label>
-                    <label class="inline-flex items-center gap-1.5 cursor-pointer">
-                        <input type="radio" name="clientDepth" value="2" checked onchange="renderClientBid()" class="accent-slate-900">
-                        <span>Tasks</span>
-                    </label>
-                    <label class="inline-flex items-center gap-1.5 cursor-pointer">
-                        <input type="radio" name="clientDepth" value="99" onchange="renderClientBid()" class="accent-slate-900">
-                        <span>Full Detail</span>
+        <section id="tab-client" class="hidden space-y-4" aria-label="Client Bid Sheet">
+            <div class="surface-card rounded-2xl p-3 flex flex-wrap items-center justify-between gap-3 no-print">
+                <div class="flex flex-wrap items-center gap-2.5">
+                    <div class="flex items-center gap-1 bg-black/[0.04] dark:bg-white/[0.04] p-0.5 rounded-lg border hairline text-xs">
+                        <label class="cursor-pointer">
+                            <input type="radio" name="clientDepth" value="1" onchange="renderClientBid()" class="peer sr-only">
+                            <span class="block px-2.5 py-1 rounded-md text-[#6b6b73] dark:text-[#8a8a93] peer-checked:bg-[#141416] peer-checked:text-white dark:peer-checked:bg-[#f4f3ee] dark:peer-checked:text-[#0e0e10] font-medium transition">Divisions</span>
+                        </label>
+                        <label class="cursor-pointer">
+                            <input type="radio" name="clientDepth" value="2" checked onchange="renderClientBid()" class="peer sr-only">
+                            <span class="block px-2.5 py-1 rounded-md text-[#6b6b73] dark:text-[#8a8a93] peer-checked:bg-[#141416] peer-checked:text-white dark:peer-checked:bg-[#f4f3ee] dark:peer-checked:text-[#0e0e10] font-medium transition">Tasks</span>
+                        </label>
+                        <label class="cursor-pointer">
+                            <input type="radio" name="clientDepth" value="99" onchange="renderClientBid()" class="peer sr-only">
+                            <span class="block px-2.5 py-1 rounded-md text-[#6b6b73] dark:text-[#8a8a93] peer-checked:bg-[#141416] peer-checked:text-white dark:peer-checked:bg-[#f4f3ee] dark:peer-checked:text-[#0e0e10] font-medium transition">Full Detail</span>
+                        </label>
+                    </div>
+                    <label class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border hairline text-xs font-medium text-[#6b6b73] dark:text-[#a1a1aa] cursor-pointer select-none hover:text-[#141416] dark:hover:text-white transition">
+                        <input id="clientColorDivisions" type="checkbox" onchange="renderClientBid()" class="accent-[#9D2235] rounded">
+                        <span>Color Divisions</span>
                     </label>
                 </div>
-                <div class="flex items-center gap-1.5">
-                    <button onclick="shareCurrentEstimate()" class="px-3 py-1 rounded border border-slate-300 bg-white text-slate-800 text-xs font-medium hover:bg-slate-50">
+                <div class="flex items-center gap-2">
+                    <button onclick="shareCurrentEstimate()" class="px-3.5 py-1.5 rounded-lg border hairline text-xs font-medium hover:bg-black/5 dark:hover:bg-white/5 transition">
                         Share Bid
                     </button>
-                    <button onclick="window.print()" class="px-3 py-1 rounded bg-slate-900 text-white text-xs font-medium hover:bg-slate-800">
+                    <button onclick="window.print()" class="px-3.5 py-1.5 rounded-lg bg-signal text-white text-xs font-semibold hover:bg-signal/90 transition">
                         Print / PDF
                     </button>
                 </div>
             </div>
 
-            <!-- Printable Document Sheet -->
-            <div class="bg-white max-w-3xl mx-auto p-6 sm:p-10 rounded-lg border border-slate-200 shadow-sm">
-                <div class="flex justify-between items-start border-b-2 border-slate-900 pb-3 mb-4">
-                    <h1 id="docProjectTitle" class="text-lg font-bold text-slate-900 uppercase tracking-tight">Project 2</h1>
-                    <div id="docDate" class="text-xs font-medium text-slate-600 mono"></div>
-                </div>
+            <div id="bidSheetDoc" class="bg-white text-[#141416] max-w-3xl mx-auto rounded-2xl border border-black/10 shadow-sm overflow-hidden">
+                <div class="h-[3px] w-full bg-[#9D2235]"></div>
+                <div class="p-8 sm:p-12">
+                    <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-6 pb-8 mb-6 border-b border-black/10">
+                        <div>
+                            <div class="flex items-center gap-2 mb-2">
+                                <span class="text-[10px] font-semibold uppercase tracking-[0.18em] text-[#9D2235]">Proposal</span>
+                                <span class="text-black/20">/</span>
+                                <span id="docDate" class="text-[10px] font-medium text-[#6b6b73] mono uppercase tracking-wider"></span>
+                            </div>
+                            <h1 id="docProjectTitle" class="text-2xl font-bold tracking-tight text-[#141416]">Project 2</h1>
+                            <p id="docClientName" class="hidden text-xs text-[#6b6b73] mt-1"></p>
+                        </div>
+                        <div class="sm:text-right sm:pl-6 sm:border-l-2 sm:border-[#9D2235]">
+                            <span class="text-[10px] font-semibold uppercase tracking-[0.16em] text-[#6b6b73] block mb-1">Total Bid</span>
+                            <div id="docHeroTotal" class="text-2xl sm:text-3xl font-bold tracking-tight text-[#116530] mono">$0.00</div>
+                        </div>
+                    </div>
 
-                <table class="w-full text-xs border-collapse" id="clientBidTable"></table>
+                    <table class="w-full text-xs border-collapse" id="clientBidTable"></table>
+
+                    <div class="mt-10 pt-5 border-t border-black/10 flex items-center justify-between text-[10px] text-[#6b6b73]">
+                        <span class="uppercase tracking-[0.16em] font-medium">Estimating-pwa</span>
+                        <span id="docScopeLabel" class="mono"></span>
+                    </div>
+                </div>
             </div>
         </section>
 
     </main>
 
-    <!-- Labor Rates Modal -->
-    <div id="laborModal" role="dialog" aria-modal="true" aria-labelledby="laborModalTitle" class="fixed inset-0 bg-slate-950/60 z-50 hidden flex items-center justify-center p-4 no-print">
-        <div class="bg-white rounded-xl border border-slate-200 shadow-xl max-w-sm w-full overflow-hidden">
-            <div class="px-4 py-2.5 bg-slate-900 text-white flex items-center justify-between">
-                <h3 id="laborModalTitle" class="text-xs font-bold uppercase tracking-wider">Labor Rates ($/Hr)</h3>
-                <button onclick="toggleLaborModal()" aria-label="Close Labor Rates Modal" class="text-slate-400 hover:text-white text-sm">✕</button>
+    <div id="laborModal" role="dialog" aria-modal="true" aria-labelledby="laborModalTitle" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4 no-print">
+        <div class="surface-card rounded-2xl shadow-2xl max-w-sm w-full overflow-hidden">
+            <div class="px-4 py-3 border-b hairline flex items-center justify-between">
+                <h3 id="laborModalTitle" class="text-xs font-semibold uppercase tracking-[0.12em]">Labor Rates ($/Hr)</h3>
+                <button onclick="toggleLaborModal()" aria-label="Close" class="p-1 rounded-md text-[#8a8a93] hover:text-[#141416] dark:hover:text-white transition">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                </button>
             </div>
-            <div class="p-3 space-y-2 text-xs">
+            <div class="p-4 space-y-2.5 text-xs">
                 <div id="laborRatesList" class="space-y-2"></div>
-                <button onclick="addLaborRate()" class="w-full py-1.5 border border-dashed border-slate-300 rounded text-slate-600 hover:bg-slate-50 font-medium">
+                <button onclick="addLaborRate()" class="w-full py-2 border border-dashed hairline rounded-xl text-[#6b6b73] dark:text-[#a1a1aa] hover:bg-black/5 dark:hover:bg-white/5 font-medium transition">
                     + Add Rate
                 </button>
             </div>
-            <div class="px-3 py-2 bg-slate-50 border-t border-slate-200 text-right">
-                <button onclick="toggleLaborModal()" class="px-3 py-1 bg-slate-900 text-white rounded text-xs font-medium">Done</button>
+            <div class="px-4 py-3 border-t hairline flex justify-end">
+                <button onclick="toggleLaborModal()" class="px-4 py-1.5 bg-[#141416] dark:bg-[#f4f3ee] text-white dark:text-[#0e0e10] rounded-lg text-xs font-semibold">Done</button>
             </div>
         </div>
     </div>
 
-    <!-- Non-blocking Toast Notification -->
+    <div id="iosInstallBanner" role="region" aria-label="Install on iPhone" class="hidden fixed inset-x-3 bottom-3 sm:left-4 sm:right-auto sm:max-w-sm z-40 no-print" style="padding-bottom: env(safe-area-inset-bottom);">
+        <div class="surface-card rounded-2xl shadow-xl px-3.5 py-2.5 flex items-center gap-3">
+            <div class="w-8 h-8 rounded-xl bg-[#141416] dark:bg-[#1e1e23] border hairline flex items-center justify-center shrink-0">
+                <svg class="w-4 h-4 text-signal" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg>
+            </div>
+            <div class="flex-1 min-w-0 text-[11px] leading-snug text-[#141416] dark:text-[#f4f3ee]">
+                <span class="font-semibold block">Install Estimating-pwa</span>
+                <span class="text-[#6b6b73] dark:text-[#8a8a93]">Tap <strong class="font-semibold text-[#141416] dark:text-[#f4f3ee]">Share</strong> then <strong class="font-semibold text-[#141416] dark:text-[#f4f3ee]">Add to Home Screen</strong>.</span>
+            </div>
+            <button type="button" onclick="dismissIosInstallHint()" aria-label="Dismiss install hint"
+                class="p-1.5 rounded-lg text-[#8a8a93] hover:text-[#141416] dark:hover:text-white hover:bg-black/5 dark:hover:bg-white/5 transition shrink-0">
+                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+            </button>
+        </div>
+    </div>
+
     <div id="toastContainer" role="status" aria-live="polite" class="fixed bottom-4 right-4 z-50 pointer-events-none flex flex-col gap-2 no-print"></div>
 
     <script>
-        // ============================================================================
-        // 0A. INDEXEDDB & LOCALSTORAGE OFFLINE PERSISTENCE ENGINE
-        // ============================================================================
-        const STORAGE_KEY = 'buildtree_current_estimate_v1';
-        const ACTIVE_ID_KEY = 'buildtree_active_project_id_v1';
-        const IDB_NAME = 'BuildTreeDB';
+        const STORAGE_KEY = 'estimating_pwa_current_estimate_v1';
+        const ACTIVE_ID_KEY = 'estimating_pwa_active_project_id_v1';
+        const THEME_KEY = 'estimating_pwa_theme_v1';
+        const IOS_HINT_DISMISSED_KEY = 'estimating_pwa_ios_hint_dismissed_v1';
+        const IDB_NAME = 'Estimating-pwa';
         const IDB_VERSION = 1;
         const IDB_STORE = 'projects';
+        const VALID_NODE_TYPES = new Set(['DIV', 'TASK', 'MAT', 'LAB', 'SUB']);
+        const SAFE_ID_REGEX = /^[a-zA-Z0-9_-]{1,64}$/;
 
         let idbInstance = null;
         let savedProjectsIndex = [];
+        let activeTab = 'workspace';
+        let persistTimer = null;
+        let pendingBroadcast = false;
+        let lastUndoSnapshot = null;
+        let swRefreshing = false;
+
+        function initTheme() {
+            const saved = localStorage.getItem(THEME_KEY);
+            const preferDark = saved ? saved === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
+            document.documentElement.classList.toggle('dark', preferDark);
+        }
+
+        function toggleTheme() {
+            const isDark = document.documentElement.classList.toggle('dark');
+            try { localStorage.setItem(THEME_KEY, isDark ? 'dark' : 'light'); } catch (_) {}
+        }
 
         function openIndexedDB() {
             return new Promise((resolve) => {
-                if (!('indexedDB' in window)) {
-                    resolve(null);
-                    return;
-                }
-                if (idbInstance) {
-                    resolve(idbInstance);
-                    return;
-                }
+                if (!('indexedDB' in window)) { resolve(null); return; }
+                if (idbInstance) { resolve(idbInstance); return; }
                 try {
                     const req = indexedDB.open(IDB_NAME, IDB_VERSION);
                     req.onupgradeneeded = (e) => {
@@ -361,10 +470,7 @@
                             db.createObjectStore(IDB_STORE, { keyPath: 'id' });
                         }
                     };
-                    req.onsuccess = (e) => {
-                        idbInstance = e.target.result;
-                        resolve(idbInstance);
-                    };
+                    req.onsuccess = (e) => { idbInstance = e.target.result; resolve(idbInstance); };
                     req.onerror = () => resolve(null);
                 } catch (_) {
                     resolve(null);
@@ -374,12 +480,11 @@
 
         async function idbPutProject(project) {
             const db = await openIndexedDB();
-            if (!db || !project || !project.id) return;
+            if (!db || !project || !project.id) return false;
             return new Promise((resolve) => {
                 try {
                     const tx = db.transaction(IDB_STORE, 'readwrite');
-                    const store = tx.objectStore(IDB_STORE);
-                    store.put({ ...project, updatedAt: Date.now() });
+                    tx.objectStore(IDB_STORE).put({ ...project, updatedAt: Date.now() });
                     tx.oncomplete = () => resolve(true);
                     tx.onerror = () => resolve(false);
                 } catch (_) {
@@ -399,6 +504,21 @@
                     req.onerror = () => resolve(null);
                 } catch (_) {
                     resolve(null);
+                }
+            });
+        }
+
+        async function idbDeleteProject(id) {
+            const db = await openIndexedDB();
+            if (!db || !id) return false;
+            return new Promise((resolve) => {
+                try {
+                    const tx = db.transaction(IDB_STORE, 'readwrite');
+                    tx.objectStore(IDB_STORE).delete(id);
+                    tx.oncomplete = () => resolve(true);
+                    tx.onerror = () => resolve(false);
+                } catch (_) {
+                    resolve(false);
                 }
             });
         }
@@ -439,9 +559,10 @@
 
         async function switchSavedProject(projectId) {
             if (!projectId) return;
+            flushPendingPersist();
             const loaded = await idbGetProject(projectId);
             if (loaded && Array.isArray(loaded.tree)) {
-                projectState = loaded;
+                projectState = sanitizeProject(loaded);
                 try {
                     localStorage.setItem(ACTIVE_ID_KEY, projectState.id);
                     localStorage.setItem(STORAGE_KEY, JSON.stringify(projectState));
@@ -453,52 +574,96 @@
             }
         }
 
-        // ============================================================================
-        // 0B. PWA ENGINE (INSTALL PROMPT, OFFLINE, OS INTENTS)
-        // ============================================================================
+        async function deleteCurrentProject() {
+            const currentName = projectState.name || 'Untitled Estimate';
+            if (!window.confirm(`Delete "${currentName}" permanently from saved estimates?`)) return;
+
+            cancelPendingPersist();
+            const deletedId = projectState.id;
+            await idbDeleteProject(deletedId);
+
+            const remaining = await idbGetAllProjects();
+            remaining.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+
+            if (remaining.length > 0) {
+                projectState = sanitizeProject(remaining[0]);
+                try {
+                    localStorage.setItem(ACTIVE_ID_KEY, projectState.id);
+                    localStorage.setItem(STORAGE_KEY, JSON.stringify(projectState));
+                } catch (_) {}
+                syncFinancialInputsFromState();
+                renderWorkspace(false);
+                await refreshSavedProjectsDropdown();
+            } else {
+                try {
+                    localStorage.removeItem(ACTIVE_ID_KEY);
+                    localStorage.removeItem(STORAGE_KEY);
+                } catch (_) {}
+                createNewBlankProject(true);
+            }
+            showToast(`Deleted "${currentName}".`);
+        }
+
         const pwaState = {
             deferredPrompt: null,
             isStandalone: false
         };
 
-        const syncChannel = ('BroadcastChannel' in window) ? new BroadcastChannel('buildtree-pwa-channel') : null;
+        const windowTabId = Math.random().toString(36).slice(2, 10);
+        const syncChannel = ('BroadcastChannel' in window) ? new BroadcastChannel('estimating-pwa-channel') : null;
         if (syncChannel) {
             syncChannel.onmessage = (event) => {
                 const msg = event.data;
                 if (!msg) return;
-                if (msg.type === 'SW_UPDATED') {
-                    showToast('Update ready — reload anytime.');
-                } else if (msg.type === 'PROJECT_UPDATED' && msg.projectId === projectState.id && msg.sender !== windowTabId) {
+                if (msg.type === 'PROJECT_UPDATED' && msg.projectId === projectState.id && msg.sender !== windowTabId) {
                     idbGetProject(projectState.id).then((latest) => {
                         if (latest) {
-                            projectState = latest;
+                            projectState = sanitizeProject(latest);
+                            syncFinancialInputsFromState();
                             renderWorkspace(false);
                         }
                     });
                 }
             };
         }
-        const windowTabId = Math.random().toString(36).slice(2, 10);
 
-        function handleOsLaunchIntents() {
+        async function handleOsLaunchIntents() {
             const params = new URLSearchParams(window.location.search);
             const action = params.get('action');
             const tab = params.get('tab');
             const shareTitle = params.get('share_title');
             const shareText = params.get('share_text');
+            const shareUrl = params.get('share_url');
+            const protocolUri = params.get('uri');
 
             if (action === 'new') createNewBlankProject();
             if (tab === 'client') switchTab('client');
 
-            if (shareTitle || shareText) {
-                const name = (shareTitle || shareText || 'Shared Item').slice(0, 60);
+            if (shareTitle || shareText || shareUrl) {
+                const parts = [shareTitle, shareText, shareUrl]
+                    .map((s) => (s || '').trim())
+                    .filter(Boolean);
+                const label = parts.join(' - ').slice(0, 120) || 'Shared Item';
                 projectState.tree.push({
-                    id: uid(), name: `Shared: ${name}`, type: 'DIV', qty: 1, unit: 'LS', cost: 0, expanded: true, children: []
+                    id: uid(), name: `Shared: ${label}`, type: 'DIV', qty: 1, unit: 'LS', cost: 0, expanded: true, children: []
                 });
                 renderWorkspace();
             }
 
-            if (action || tab || shareTitle || shareText) {
+            if (protocolUri) {
+                const cleaned = protocolUri.replace(/^web\+estimating-pwa:\/*/i, '').trim();
+                const [route, arg] = cleaned.split('/');
+                const normalizedRoute = (route || '').toLowerCase();
+                if (normalizedRoute === 'new') {
+                    createNewBlankProject();
+                } else if (normalizedRoute === 'client' || normalizedRoute === 'bid') {
+                    switchTab('client');
+                } else if (normalizedRoute === 'project' && arg && SAFE_ID_REGEX.test(arg)) {
+                    await switchSavedProject(arg);
+                }
+            }
+
+            if (action || tab || shareTitle || shareText || shareUrl || protocolUri) {
                 try { window.history.replaceState({}, document.title, window.location.pathname); } catch (_) {}
             }
 
@@ -509,7 +674,7 @@
                         const file = await launchParams.files[0].getFile();
                         importJsonText(await file.text());
                     } catch (err) {
-                        console.error('File handler error:', err);
+                        console.error(err);
                     }
                 });
             }
@@ -519,7 +684,7 @@
             let count = 0;
             for (const n of nodes) {
                 if (!n.children || n.children.length === 0) {
-                    if ((parseFloat(n.cost) || 0) <= 0) count++;
+                    if (parseNumeric(n.cost, 0) <= 0) count++;
                 } else {
                     count += countUnpricedLeafItems(n.children);
                 }
@@ -540,18 +705,17 @@
         }
 
         async function shareCurrentEstimate() {
-            const baseCost = projectState.tree.reduce((sum, div) => sum + computeNodeTotal(div), 0);
-            const marginRate = (parseFloat(document.getElementById('marginInput')?.value) || 0) / 100;
-            const totalBid = baseCost * (1 + marginRate);
-            const summaryText = `${projectState.name || 'Construction Estimate'} — Total Bid: ${formatCurrency(totalBid, 2)}`;
-            const jsonFilename = `${(projectState.name || 'estimate').replace(/\s+/g, '_')}_recursive.json`;
+            const { totalBid } = calculateFinancials();
+            const clientSuffix = projectState.clientName ? ` (${projectState.clientName})` : '';
+            const summaryText = `${projectState.name || 'Estimate'}${clientSuffix} - Total Bid: ${formatCurrency(totalBid, 2)}`;
+            const jsonFilename = `${(projectState.name || 'estimate').replace(/\s+/g, '_')}.estimating-pwa.json`;
             const jsonFile = new File([JSON.stringify(projectState, null, 2)], jsonFilename, { type: 'application/json' });
 
             if (navigator.share) {
                 try {
                     const shareData = (navigator.canShare && navigator.canShare({ files: [jsonFile] }))
-                        ? { title: projectState.name || 'BuildTree', text: summaryText, files: [jsonFile] }
-                        : { title: projectState.name || 'BuildTree', text: summaryText };
+                        ? { title: 'Estimating-pwa', text: summaryText, files: [jsonFile] }
+                        : { title: 'Estimating-pwa', text: summaryText };
                     await navigator.share(shareData);
                     return;
                 } catch (err) {
@@ -559,8 +723,23 @@
                 }
             }
 
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                try {
+                    await navigator.clipboard.writeText(summaryText);
+                    showToast('Bid summary copied.');
+                    return;
+                } catch (_) {}
+            }
+
             try {
-                await navigator.clipboard.writeText(summaryText);
+                const ta = document.createElement('textarea');
+                ta.value = summaryText;
+                ta.style.position = 'fixed';
+                ta.style.opacity = '0';
+                document.body.appendChild(ta);
+                ta.select();
+                document.execCommand('copy');
+                ta.remove();
                 showToast('Bid summary copied.');
             } catch (_) {
                 showToast(summaryText);
@@ -570,6 +749,41 @@
         function updateInstallButton() {
             const btn = document.getElementById('headerInstallBtn');
             if (btn) btn.classList.toggle('hidden', !pwaState.deferredPrompt || pwaState.isStandalone);
+            updateIosInstallHint();
+        }
+
+        function isIosSafariBrowser() {
+            const ua = window.navigator.userAgent || '';
+            const isIosDevice = /iPad|iPhone|iPod/.test(ua) || (window.navigator.platform === 'MacIntel' && window.navigator.maxTouchPoints > 1);
+            const isWebKit = /WebKit/i.test(ua);
+            const isAltIosBrowser = /CriOS|FxiOS|EdgiOS|OPiOS/i.test(ua);
+            return isIosDevice && isWebKit && !isAltIosBrowser;
+        }
+
+        function updateIosInstallHint() {
+            const banner = document.getElementById('iosInstallBanner');
+            if (!banner) return;
+            let dismissed = false;
+            try { dismissed = localStorage.getItem(IOS_HINT_DISMISSED_KEY) === '1'; } catch (_) {}
+            const shouldShow = isIosSafariBrowser() && !pwaState.isStandalone && !dismissed && !pwaState.deferredPrompt;
+            banner.classList.toggle('hidden', !shouldShow);
+        }
+
+        function dismissIosInstallHint() {
+            const banner = document.getElementById('iosInstallBanner');
+            if (banner) banner.classList.add('hidden');
+            try { localStorage.setItem(IOS_HINT_DISMISSED_KEY, '1'); } catch (_) {}
+        }
+
+        function promptServiceWorkerUpdate(waitingWorker) {
+            if (!waitingWorker) return;
+            showToast('Update ready.', {
+                duration: 12000,
+                actionLabel: 'Reload',
+                onAction: () => {
+                    waitingWorker.postMessage({ type: 'SKIP_WAITING' });
+                }
+            });
         }
 
         async function initPwaInstallability() {
@@ -587,8 +801,26 @@
             );
 
             if ('serviceWorker' in navigator && isSecureOrigin) {
+                navigator.serviceWorker.addEventListener('controllerchange', () => {
+                    if (swRefreshing) return;
+                    swRefreshing = true;
+                    window.location.reload();
+                });
+
                 try {
-                    await navigator.serviceWorker.register('./sw.js', { scope: './' });
+                    const reg = await navigator.serviceWorker.register('./sw.js', { scope: './' });
+                    if (reg.waiting && navigator.serviceWorker.controller) {
+                        promptServiceWorkerUpdate(reg.waiting);
+                    }
+                    reg.addEventListener('updatefound', () => {
+                        const newWorker = reg.installing;
+                        if (!newWorker) return;
+                        newWorker.addEventListener('statechange', () => {
+                            if (newWorker.state === 'installed' && navigator.serviceWorker.controller) {
+                                promptServiceWorkerUpdate(newWorker);
+                            }
+                        });
+                    });
                 } catch (_) {}
             }
 
@@ -613,7 +845,7 @@
             pwaState.deferredPrompt = null;
             pwaState.isStandalone = true;
             updateInstallButton();
-            showToast('BuildTree installed.');
+            showToast('Estimating-pwa installed.');
         });
 
         window.matchMedia('(display-mode: standalone)').addEventListener('change', (e) => {
@@ -648,21 +880,39 @@
             setTimeout(() => URL.revokeObjectURL(url), 1000);
         }
 
-        function showToast(message) {
+        function showToast(message, options = {}) {
             const container = document.getElementById('toastContainer');
             const toast = document.createElement('div');
-            toast.className = 'bg-slate-900 text-white text-xs font-medium px-3 py-2 rounded-lg shadow-lg border border-slate-700 transition-opacity duration-300';
-            toast.textContent = message;
-            container.appendChild(toast);
-            setTimeout(() => {
+            toast.className = 'pointer-events-auto flex items-center gap-3 bg-[#141416] dark:bg-[#f4f3ee] text-[#f4f3ee] dark:text-[#0e0e10] text-xs font-medium px-3.5 py-2 rounded-xl shadow-lg transition-opacity duration-300';
+
+            const textSpan = document.createElement('span');
+            textSpan.textContent = message;
+            toast.appendChild(textSpan);
+
+            let dismissed = false;
+            const dismiss = () => {
+                if (dismissed) return;
+                dismissed = true;
                 toast.style.opacity = '0';
                 setTimeout(() => toast.remove(), 300);
-            }, 2600);
+            };
+
+            if (options.actionLabel && typeof options.onAction === 'function') {
+                const actionBtn = document.createElement('button');
+                actionBtn.type = 'button';
+                actionBtn.className = 'px-2 py-0.5 rounded-md bg-signal text-white text-[11px] font-semibold hover:opacity-90 transition';
+                actionBtn.textContent = options.actionLabel;
+                actionBtn.addEventListener('click', () => {
+                    options.onAction();
+                    dismiss();
+                });
+                toast.appendChild(actionBtn);
+            }
+
+            container.appendChild(toast);
+            setTimeout(dismiss, options.duration || 2400);
         }
 
-        // ============================================================================
-        // 1. PROJECT STATE & DUAL OFFLINE PERSISTENCE (INDEXEDDB + LOCALSTORAGE)
-        // ============================================================================
         let projectState = {
             id: "w3k8zj1z9",
             name: "Project 2",
@@ -696,9 +946,46 @@
             }
         }
 
+        function schedulePersist(broadcast = true, delay = 350) {
+            pendingBroadcast = pendingBroadcast || broadcast;
+            if (persistTimer) clearTimeout(persistTimer);
+            persistTimer = setTimeout(() => {
+                const shouldBroadcast = pendingBroadcast;
+                persistTimer = null;
+                pendingBroadcast = false;
+                persistStateOffline(shouldBroadcast);
+            }, delay);
+        }
+
+        function cancelPendingPersist() {
+            if (persistTimer) {
+                clearTimeout(persistTimer);
+                persistTimer = null;
+            }
+            pendingBroadcast = false;
+        }
+
+        function flushPendingPersist() {
+            if (!persistTimer) return;
+            const shouldBroadcast = pendingBroadcast;
+            cancelPendingPersist();
+            persistStateOffline(shouldBroadcast);
+        }
+
+        window.addEventListener('beforeunload', flushPendingPersist);
+        document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'hidden') flushPendingPersist();
+        });
+
         function syncFinancialInputsFromState() {
-            document.getElementById('matTaxInput').value = ((projectState.materialTax ?? 0.06) * 100).toFixed(1);
-            document.getElementById('marginInput').value = ((projectState.profitMargin ?? 0) * 100).toFixed(1);
+            const taxRate = clampTaxRate(projectState.materialTax ?? 0.06);
+            const marginRate = clampMarginRate(projectState.profitMargin ?? 0);
+            projectState.materialTax = taxRate;
+            projectState.profitMargin = marginRate;
+            document.getElementById('matTaxInput').value = (taxRate * 100).toFixed(1);
+            document.getElementById('marginInput').value = (marginRate * 100).toFixed(1);
+            const clientInput = document.getElementById('clientNameInput');
+            if (clientInput) clientInput.value = projectState.clientName || '';
         }
 
         async function restoreOfflineState() {
@@ -707,7 +994,7 @@
             if (activeId) {
                 const fromIdb = await idbGetProject(activeId);
                 if (fromIdb && Array.isArray(fromIdb.tree)) {
-                    projectState = fromIdb;
+                    projectState = sanitizeProject(fromIdb);
                     syncFinancialInputsFromState();
                     await refreshSavedProjectsDropdown();
                     return true;
@@ -719,7 +1006,7 @@
                 if (raw) {
                     const parsed = JSON.parse(raw);
                     if (parsed && Array.isArray(parsed.tree)) {
-                        projectState = parsed;
+                        projectState = sanitizeProject(parsed);
                         syncFinancialInputsFromState();
                         await idbPutProject(projectState);
                         await refreshSavedProjectsDropdown();
@@ -734,9 +1021,104 @@
             return Math.random().toString(36).substring(2, 10);
         }
 
-        function getProject2WithRoofingSample() {
+        function sanitizeId(rawId, seenIds) {
+            let candidate = (typeof rawId === 'string' && SAFE_ID_REGEX.test(rawId)) ? rawId : uid();
+            while (seenIds.has(candidate)) {
+                candidate = uid();
+            }
+            seenIds.add(candidate);
+            return candidate;
+        }
+
+        function sanitizeLaborRates(rawRates) {
+            if (!Array.isArray(rawRates) || rawRates.length === 0) {
+                return [
+                    { id: "l1", name: "Laborer Skilled", rate: 32 },
+                    { id: "l2", name: "Laborer Unskilled", rate: 28 },
+                    { id: "l3", name: "Operator", rate: 45 }
+                ];
+            }
+            const seen = new Set();
+            return rawRates
+                .filter((r) => r && typeof r === 'object')
+                .map((r) => ({
+                    id: sanitizeId(r.id, seen),
+                    name: String(r.name ?? 'Custom Trade').slice(0, 100),
+                    rate: Math.max(0, parseNumeric(r.rate, 0))
+                }));
+        }
+
+        function sanitizeTreeNodes(rawNodes, depth = 0, seenIds = new Set()) {
+            if (!Array.isArray(rawNodes)) return [];
+            const result = [];
+            for (const item of rawNodes) {
+                if (!item || typeof item !== 'object') continue;
+                const fallbackType = depth === 0 ? 'DIV' : 'SUB';
+                const rawType = typeof item.type === 'string' ? item.type.toUpperCase() : fallbackType;
+                const type = depth === 0 ? 'DIV' : (VALID_NODE_TYPES.has(rawType) && rawType !== 'DIV' ? rawType : 'SUB');
+                const children = sanitizeTreeNodes(item.children, depth + 1, seenIds);
+                const node = {
+                    id: sanitizeId(item.id, seenIds),
+                    name: String(item.name ?? '').slice(0, 200),
+                    type,
+                    qty: parseNumeric(item.qty, 1),
+                    unit: String(item.unit ?? 'LS').slice(0, 12),
+                    cost: parseNumeric(item.cost, 0),
+                    expanded: item.expanded !== false,
+                    children
+                };
+                if (typeof item.laborRateId === 'string' && SAFE_ID_REGEX.test(item.laborRateId)) {
+                    node.laborRateId = item.laborRateId;
+                }
+                result.push(node);
+            }
+            return result;
+        }
+
+        function sanitizeProject(rawData) {
+            const data = (rawData && typeof rawData === 'object') ? rawData : {};
+            const projectId = (typeof data.id === 'string' && SAFE_ID_REGEX.test(data.id)) ? data.id : uid();
+            const seenNodeIds = new Set();
+            let rawTree = [];
+
+            if (Array.isArray(data.tree)) {
+                rawTree = data.tree;
+            } else if (Array.isArray(data.items)) {
+                rawTree = data.items.map((div) => ({
+                    id: div?.id,
+                    name: div?.description || 'Division',
+                    type: 'DIV',
+                    qty: div?.qty ?? 1,
+                    unit: div?.unit || 'LS',
+                    cost: 0,
+                    expanded: true,
+                    children: Array.isArray(div?.details) ? div.details.map((det) => ({
+                        id: det?.id,
+                        name: det?.description || 'Task',
+                        type: det?.type || 'SUB',
+                        qty: det?.qty ?? 1,
+                        unit: det?.unit || 'LS',
+                        cost: det?.cost ?? 0,
+                        expanded: true,
+                        children: Array.isArray(det?.children) ? det.children : []
+                    })) : []
+                }));
+            }
+
             return {
-                id: "w3k8zj1z9",
+                id: projectId,
+                name: String(data.name ?? 'Untitled Estimate').slice(0, 120),
+                clientName: String(data.clientName ?? '').slice(0, 120),
+                materialTax: clampTaxRate(data.materialTax ?? 0.06),
+                profitMargin: clampMarginRate(data.profitMargin ?? 0),
+                laborRates: sanitizeLaborRates(data.laborRates),
+                tree: sanitizeTreeNodes(rawTree, 0, seenNodeIds)
+            };
+        }
+
+        function getProject2WithRoofingSample(freshId = false) {
+            return {
+                id: freshId ? uid() : "w3k8zj1z9",
                 name: "Project 2",
                 clientName: "Sample Residential Build",
                 materialTax: 0.06,
@@ -767,7 +1149,7 @@
                         children: [
                             { id: "9upnzr8lo", name: "Frame Pkg", type: "MAT", qty: 1, unit: "LS", cost: 21000, expanded: true, children: [] },
                             { id: "2fwhrgrjy", name: "Frame Labor", type: "LAB", qty: 1, unit: "LS", cost: 16407, expanded: true, children: [] },
-                            { 
+                            {
                                 id: "afxmqjmjy", name: "Roofing", type: "TASK", qty: 1, unit: "LS", cost: 12000, expanded: true,
                                 children: [
                                     {
@@ -822,34 +1204,76 @@
             };
         }
 
-        // ============================================================================
-        // 2. RECURSIVE TREE ROLLUP ENGINE
-        // ============================================================================
-        function computeNodeTotal(node) {
-            if (!node.children || node.children.length === 0) {
-                const q = parseFloat(node.qty) || 0;
-                const c = parseFloat(node.cost) || 0;
-                return q * c;
-            }
-            const childrenSum = node.children.reduce((acc, child) => acc + computeNodeTotal(child), 0);
-            const q = parseFloat(node.qty) || 1;
-            return childrenSum * q;
+        function parseNumeric(value, fallback = 0) {
+            const parsed = parseFloat(value);
+            return Number.isFinite(parsed) ? parsed : fallback;
         }
 
-        function computeBuckets(nodes, buckets = { MAT: 0, LAB: 0, SUB: 0, TASK: 0 }) {
+        function clampTaxRate(rate) {
+            const numeric = parseNumeric(rate, 0);
+            return Math.max(0, numeric);
+        }
+
+        function clampMarginRate(rate) {
+            const numeric = parseNumeric(rate, 0);
+            return Math.min(0.999, Math.max(0, numeric));
+        }
+
+        function applyMargin(cost, marginRate) {
+            const safeMargin = clampMarginRate(marginRate);
+            return cost / (1 - safeMargin);
+        }
+
+        function computeNodeTotal(node) {
+            if (!node.children || node.children.length === 0) {
+                return parseNumeric(node.qty, 0) * parseNumeric(node.cost, 0);
+            }
+            const childrenSum = node.children.reduce((acc, child) => acc + computeNodeTotal(child), 0);
+            return childrenSum * parseNumeric(node.qty, 1);
+        }
+
+        function computeNodeTaxedTotal(node, matTaxRate = 0) {
+            const safeTax = clampTaxRate(matTaxRate);
+            if (!node.children || node.children.length === 0) {
+                const directCost = parseNumeric(node.qty, 0) * parseNumeric(node.cost, 0);
+                return node.type === 'MAT' ? directCost * (1 + safeTax) : directCost;
+            }
+            const childrenSum = node.children.reduce((acc, child) => acc + computeNodeTaxedTotal(child, safeTax), 0);
+            return childrenSum * parseNumeric(node.qty, 1);
+        }
+
+        function computeBuckets(nodes, buckets = { MAT: 0, LAB: 0, SUB: 0, TASK: 0 }, multiplier = 1) {
             for (const node of nodes) {
                 if (!node.children || node.children.length === 0) {
-                    const total = (parseFloat(node.qty) || 0) * (parseFloat(node.cost) || 0);
-                    if (buckets[node.type] !== undefined) {
-                        buckets[node.type] += total;
-                    } else {
-                        buckets.SUB += total;
-                    }
+                    const total = parseNumeric(node.qty, 0) * parseNumeric(node.cost, 0) * multiplier;
+                    if (buckets[node.type] !== undefined) buckets[node.type] += total;
+                    else buckets.SUB += total;
                 } else {
-                    computeBuckets(node.children, buckets);
+                    const parentMultiplier = multiplier * parseNumeric(node.qty, 1);
+                    computeBuckets(node.children, buckets, parentMultiplier);
                 }
             }
             return buckets;
+        }
+
+        function calculateFinancials() {
+            const matTaxRate = clampTaxRate(projectState.materialTax ?? 0);
+            const marginRate = clampMarginRate(projectState.profitMargin ?? 0);
+            const buckets = computeBuckets(projectState.tree);
+            const baseCost = projectState.tree.reduce((sum, div) => sum + computeNodeTotal(div), 0);
+            const taxAmount = buckets.MAT * matTaxRate;
+            const subtotalWithTax = baseCost + taxAmount;
+            const totalBid = applyMargin(subtotalWithTax, marginRate);
+
+            return {
+                buckets,
+                baseCost,
+                matTaxRate,
+                taxAmount,
+                subtotalWithTax,
+                marginRate,
+                totalBid
+            };
         }
 
         function formatCurrency(val, decimals = 2) {
@@ -861,21 +1285,20 @@
             }).format(val || 0);
         }
 
-        // ============================================================================
-        // 3. ULTRA-FRUGAL TREE TABLE RENDERER
-        // ============================================================================
         const TYPE_BADGES = {
-            DIV:  { label: 'DIV',  bg: 'bg-slate-800 text-white border-slate-700', title: 'Division Header' },
-            TASK: { label: 'TASK', bg: 'bg-indigo-50 text-indigo-700 border-indigo-200', title: 'Task / Assembly' },
-            MAT:  { label: 'MAT',  bg: 'bg-emerald-50 text-emerald-700 border-emerald-200', title: 'Material' },
-            LAB:  { label: 'LAB',  bg: 'bg-sky-50 text-sky-700 border-sky-200', title: 'Labor' },
-            SUB:  { label: 'SUB',  bg: 'bg-amber-50 text-amber-800 border-amber-200', title: 'Subcontract' }
+            DIV:  { label: 'DIV',  cls: 'bg-[#141416] text-[#f4f3ee] dark:bg-[#f4f3ee] dark:text-[#0e0e10] border-transparent' },
+            TASK: { label: 'TASK', cls: 'bg-signal/10 text-signal border-signal/25' },
+            MAT:  { label: 'MAT',  cls: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/20' },
+            LAB:  { label: 'LAB',  cls: 'bg-sky-500/10 text-sky-700 dark:text-sky-400 border-sky-500/20' },
+            SUB:  { label: 'SUB',  cls: 'bg-violet-500/10 text-violet-700 dark:text-violet-400 border-violet-500/20' }
         };
 
         function renderWorkspace(shouldPersist = true) {
             const container = document.getElementById('treeContainer');
             const emptyState = document.getElementById('emptyState');
-            document.getElementById('projectNameInput').value = projectState.name || 'Untitled Project';
+            document.getElementById('projectNameInput').value = projectState.name || 'Untitled Estimate';
+            const clientInput = document.getElementById('clientNameInput');
+            if (clientInput) clientInput.value = projectState.clientName || '';
 
             if (!projectState.tree || projectState.tree.length === 0) {
                 container.innerHTML = '';
@@ -883,147 +1306,174 @@
             } else {
                 emptyState.classList.add('hidden');
                 const rowsHtml = [];
-                projectState.tree.forEach((divNode) => {
-                    renderNodeRow(divNode, 0, rowsHtml);
-                });
+                projectState.tree.forEach((divNode) => renderNodeRow(divNode, 0, rowsHtml));
                 container.innerHTML = rowsHtml.join('');
             }
 
             updateRollupHeader();
-            renderClientBid();
-            if (shouldPersist) {
-                persistStateOffline(true);
-            } else {
-                updateAppBadge();
-            }
+            if (activeTab === 'client') renderClientBid();
+            if (shouldPersist) persistStateOffline(true);
+            else updateAppBadge();
         }
 
         function renderNodeRow(node, depth, rowsHtml) {
             const hasChildren = node.children && node.children.length > 0;
             const rowTotal = computeNodeTotal(node);
             const isDivision = depth === 0;
-            const indentPx = depth * 14;
+            const indentPx = depth * 18;
+            const safeId = escapeHtml(node.id);
+            const unitVal = escapeHtml(node.unit || 'LS');
             const badge = TYPE_BADGES[isDivision ? 'DIV' : (node.type || 'SUB')] || TYPE_BADGES.SUB;
 
-            let rowBg = 'bg-white hover:bg-slate-50/90';
+            let rowBg = 'hover:bg-black/[0.025] dark:hover:bg-white/[0.025]';
             if (isDivision) {
-                rowBg = 'bg-slate-100/90 hover:bg-slate-200/60 font-semibold';
+                rowBg = 'bg-black/[0.03] dark:bg-white/[0.035] hover:bg-black/[0.05] dark:hover:bg-white/[0.05]';
             } else if (hasChildren) {
-                rowBg = 'bg-slate-50/70 hover:bg-slate-100/80 font-medium';
+                rowBg = 'bg-black/[0.015] dark:bg-white/[0.018] hover:bg-black/[0.035] dark:hover:bg-white/[0.035]';
             }
 
+            const chevronSvg = node.expanded
+                ? `<svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>`
+                : `<svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>`;
+
             rowsHtml.push(`
-                <div class="grid grid-cols-12 items-center px-2 py-1 ${rowBg} transition group" data-id="${node.id}">
-                    <div class="col-span-6 sm:col-span-5 flex items-center min-w-0 pr-1" style="padding-left: ${indentPx}px;">
+                <div class="grid grid-cols-12 items-center px-3 py-1.5 ${rowBg} transition group" data-id="${safeId}">
+                    <div class="col-span-6 sm:col-span-4 flex items-center min-w-0 pr-2" style="padding-left: ${indentPx}px;">
                         ${hasChildren ? `
-                            <button onclick="toggleExpand('${node.id}')" aria-label="${node.expanded ? 'Collapse' : 'Expand'} ${escapeHtml(node.name)}" class="w-4 h-4 flex items-center justify-center rounded hover:bg-slate-300/60 text-slate-600 mr-1 shrink-0 text-[10px]">
-                                ${node.expanded ? '▼' : '▶'}
+                            <button type="button" data-action="toggle-expand" data-id="${safeId}" aria-label="${node.expanded ? 'Collapse' : 'Expand'} ${escapeHtml(node.name)}"
+                                class="w-5 h-5 flex items-center justify-center rounded-md hover:bg-black/10 dark:hover:bg-white/10 text-[#6b6b73] dark:text-[#8a8a93] mr-1.5 shrink-0 transition">
+                                ${chevronSvg}
                             </button>
                         ` : `
-                            <span class="w-4 h-4 mr-1 shrink-0"></span>
+                            <span class="w-5 h-5 mr-1.5 shrink-0 flex items-center justify-center">
+                                <span class="w-1 h-1 rounded-full bg-[#8a8a93]/40"></span>
+                            </span>
                         `}
                         <input type="text" value="${escapeHtml(node.name)}" aria-label="Item Description"
-                            onchange="updateNodeField('${node.id}', 'name', this.value)"
+                            data-field="name" data-id="${safeId}"
                             placeholder="Description..."
-                            class="w-full bg-transparent truncate focus:bg-white focus:outline-none focus:ring-1 focus:ring-amber-500 rounded px-1 py-0.5 ${isDivision ? 'font-bold text-slate-900' : 'text-slate-800'}">
+                            class="w-full bg-transparent truncate focus:bg-white dark:focus:bg-[#1e1e23] focus:outline-none focus:ring-1 focus:ring-signal rounded-md px-1.5 py-0.5 ${isDivision ? 'font-semibold text-[#141416] dark:text-white tracking-tight' : 'text-[#141416]/90 dark:text-[#e4e4e7]'}">
                     </div>
 
                     <div class="col-span-2 sm:col-span-1 flex justify-center">
                         ${isDivision ? `
-                            <span class="text-[10px] mono font-bold px-1.5 py-0.5 rounded border ${badge.bg}">DIV</span>
+                            <span class="text-[9px] mono font-semibold tracking-wider px-1.5 py-0.5 rounded-md border ${badge.cls}">DIV</span>
                         ` : `
-                            <button onclick="cycleNodeType('${node.id}')" title="Cycle Type (TASK / MAT / LAB / SUB)"
-                                class="text-[10px] mono font-semibold px-1.5 py-0.5 rounded border ${badge.bg} hover:opacity-80 transition">
+                            <button type="button" data-action="cycle-type" data-id="${safeId}" title="Cycle Type"
+                                class="text-[9px] mono font-semibold tracking-wider px-1.5 py-0.5 rounded-md border ${badge.cls} hover:opacity-80 transition">
                                 ${badge.label}
                             </button>
                         `}
                     </div>
 
-                    <div class="hidden sm:flex sm:col-span-2 items-center justify-end gap-1 pr-2 mono text-[11px]">
-                        ${hasChildren ? `
-                            <span class="text-[10px] text-slate-400"></span>
-                        ` : `
+                    <div class="hidden sm:flex sm:col-span-3 items-center justify-end gap-1 pr-3 mono text-[11px]">
+                        ${hasChildren ? '' : `
                             <input type="number" step="any" value="${node.qty ?? 1}" aria-label="Quantity"
-                                onchange="updateNodeField('${node.id}', 'qty', this.value)"
-                                class="w-11 text-right bg-slate-50 border border-slate-200 rounded px-1 py-0.5 focus:bg-white focus:outline-none focus:border-amber-500">
-                            <span class="text-slate-400">&times;</span>
-                            <input type="number" step="any" value="${node.cost ?? 0}" aria-label="Unit Cost"
-                                onchange="updateNodeField('${node.id}', 'cost', this.value)"
-                                class="w-20 text-right bg-slate-50 border border-slate-200 rounded px-1 py-0.5 focus:bg-white focus:outline-none focus:border-amber-500">
+                                data-field="qty" data-id="${safeId}"
+                                class="w-12 text-right bg-black/[0.03] dark:bg-white/[0.04] border hairline rounded-md px-1.5 py-0.5 focus:bg-white dark:focus:bg-[#1e1e23] focus:outline-none focus:border-signal transition">
+                            <input type="text" value="${unitVal}" maxlength="12" aria-label="Unit" placeholder="LS"
+                                data-field="unit" data-id="${safeId}"
+                                class="w-10 text-center uppercase bg-black/[0.03] dark:bg-white/[0.04] border hairline rounded-md px-1 py-0.5 text-[10px] text-[#6b6b73] dark:text-[#a1a1aa] focus:bg-white dark:focus:bg-[#1e1e23] focus:text-[#141416] dark:focus:text-white focus:outline-none focus:border-signal transition">
+                            <span class="text-[#8a8a93]">&times;</span>
+                            <input type="number" step="any" value="${node.cost ?? 0}" aria-label="Unit Rate"
+                                data-field="cost" data-id="${safeId}"
+                                class="w-20 text-right bg-black/[0.03] dark:bg-white/[0.04] border hairline rounded-md px-1.5 py-0.5 focus:bg-white dark:focus:bg-[#1e1e23] focus:outline-none focus:border-signal transition">
                         `}
                     </div>
 
-                    <div class="col-span-2 sm:col-span-2 text-right pr-2 mono">
-                        ${hasChildren ? `
-                            <span class="${isDivision ? 'text-slate-950 font-bold' : 'text-slate-800 font-semibold'}">
-                                ${formatCurrency(rowTotal, 0)}
-                            </span>
-                        ` : `
-                            <input type="number" step="any" value="${node.cost ?? 0}" aria-label="Cost"
-                                onchange="updateNodeField('${node.id}', 'cost', this.value)"
-                                class="sm:hidden w-20 text-right bg-slate-50 border border-slate-200 rounded px-1 py-0.5 text-xs mono">
-                            <span class="hidden sm:inline text-slate-700 font-medium">${formatCurrency(rowTotal, 0)}</span>
-                        `}
+                    <div class="col-span-2 sm:col-span-2 text-right pr-3 mono">
+                        <span data-role="subtotal" class="${isDivision ? 'text-[#141416] dark:text-white font-semibold' : (hasChildren ? 'text-[#141416]/85 dark:text-[#d4d4d8] font-medium' : 'text-[#6b6b73] dark:text-[#a1a1aa] font-medium')}">
+                            ${formatCurrency(rowTotal, 2)}
+                        </span>
                     </div>
 
-                    <div class="col-span-2 sm:col-span-2 flex items-center justify-end gap-1 pr-1">
+                    <div class="col-span-2 sm:col-span-2 flex items-center justify-end gap-1">
                         ${(!hasChildren && node.type === 'LAB') ? `
-                            <button onclick="applyQuickLaborRate('${node.id}')" title="Cycle Labor Rate"
-                                class="px-1.5 py-0.5 rounded bg-sky-50 text-sky-700 hover:bg-sky-100 border border-sky-200 text-[10px] font-medium">
+                            <button type="button" data-action="quick-labor" data-id="${safeId}" title="Cycle Labor Rate"
+                                class="px-1.5 py-0.5 rounded-md bg-sky-500/10 text-sky-700 dark:text-sky-400 hover:bg-sky-500/20 border border-sky-500/20 text-[10px] font-medium transition">
                                 $/hr
                             </button>
                         ` : ''}
-                        <button onclick="addChildNode('${node.id}')" title="Add Sub-Item" aria-label="Add Sub-Item"
-                            class="w-5 h-5 rounded bg-slate-200/80 hover:bg-amber-500 hover:text-slate-950 text-slate-700 font-bold text-xs transition flex items-center justify-center">
-                            +
+                        <button type="button" data-action="add-child" data-id="${safeId}" title="Add Sub-Item" aria-label="Add Sub-Item"
+                            class="w-6 h-6 rounded-md bg-black/[0.04] dark:bg-white/[0.06] hover:bg-signal hover:text-white text-[#6b6b73] dark:text-[#a1a1aa] transition flex items-center justify-center">
+                            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
                         </button>
-                        <button onclick="deleteNode('${node.id}')" title="Delete Item" aria-label="Delete Item"
-                            class="w-5 h-5 rounded hover:bg-rose-100 text-slate-400 hover:text-rose-600 flex items-center justify-center text-xs transition">
-                            ✕
+                        <button type="button" data-action="delete-node" data-id="${safeId}" title="Delete" aria-label="Delete Item"
+                            class="w-6 h-6 rounded-md hover:bg-rose-500/15 text-[#8a8a93] hover:text-rose-500 flex items-center justify-center transition">
+                            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
                         </button>
                     </div>
+
+                    ${hasChildren ? '' : `
+                        <div class="sm:hidden col-span-12 flex items-center justify-end gap-1.5 pt-1.5 mt-1 border-t border-black/[0.04] dark:border-white/[0.04] mono text-[11px]" style="padding-left: ${indentPx + 26}px;">
+                            <span class="text-[10px] font-sans uppercase tracking-wider text-[#8a8a93]">Qty</span>
+                            <input type="number" step="any" value="${node.qty ?? 1}" aria-label="Quantity"
+                                data-field="qty" data-id="${safeId}"
+                                class="w-14 text-right bg-black/[0.03] dark:bg-white/[0.04] border hairline rounded-md px-1.5 py-0.5 focus:bg-white dark:focus:bg-[#1e1e23] focus:outline-none focus:border-signal transition">
+                            <input type="text" value="${unitVal}" maxlength="12" aria-label="Unit" placeholder="LS"
+                                data-field="unit" data-id="${safeId}"
+                                class="w-11 text-center uppercase bg-black/[0.03] dark:bg-white/[0.04] border hairline rounded-md px-1 py-0.5 text-[10px] text-[#6b6b73] dark:text-[#a1a1aa] focus:bg-white dark:focus:bg-[#1e1e23] focus:outline-none focus:border-signal transition">
+                            <span class="text-[#8a8a93]">&times;</span>
+                            <input type="number" step="any" value="${node.cost ?? 0}" aria-label="Unit Rate"
+                                data-field="cost" data-id="${safeId}"
+                                class="w-24 text-right bg-black/[0.03] dark:bg-white/[0.04] border hairline rounded-md px-1.5 py-0.5 focus:bg-white dark:focus:bg-[#1e1e23] focus:outline-none focus:border-signal transition">
+                        </div>
+                    `}
                 </div>
             `);
 
             if (hasChildren && node.expanded) {
-                node.children.forEach((child) => {
-                    renderNodeRow(child, depth + 1, rowsHtml);
-                });
+                node.children.forEach((child) => renderNodeRow(child, depth + 1, rowsHtml));
             }
         }
 
         function updateRollupHeader() {
-            const baseCost = projectState.tree.reduce((sum, div) => sum + computeNodeTotal(div), 0);
-            const buckets = computeBuckets(projectState.tree);
-
-            const matTaxRate = (parseFloat(document.getElementById('matTaxInput')?.value) || 0) / 100;
-            const marginRate = (parseFloat(document.getElementById('marginInput')?.value) || 0) / 100;
-
-            const taxAmount = buckets.MAT * matTaxRate;
-            const subtotalWithTax = baseCost + (projectState.applyTaxToBid ? taxAmount : 0);
-            const totalBid = subtotalWithTax * (1 + marginRate);
+            const { buckets, baseCost, taxAmount, totalBid } = calculateFinancials();
 
             document.getElementById('statMat').textContent = formatCurrency(buckets.MAT, 0);
             document.getElementById('statLab').textContent = formatCurrency(buckets.LAB, 0);
             document.getElementById('statSub').textContent = formatCurrency(buckets.SUB + buckets.TASK, 0);
+            document.getElementById('statTax').textContent = formatCurrency(taxAmount, 2);
             document.getElementById('statBase').textContent = formatCurrency(baseCost, 2);
             document.getElementById('statTotalBid').textContent = formatCurrency(totalBid, 2);
         }
 
-        // ============================================================================
-        // 4. TREE MUTATION OPERATIONS
-        // ============================================================================
         function findNodeAndParent(nodes, targetId, parent = null) {
             for (let i = 0; i < nodes.length; i++) {
-                if (nodes[i].id === targetId) {
-                    return { node: nodes[i], parent, index: i, list: nodes };
-                }
+                if (nodes[i].id === targetId) return { node: nodes[i], parent, index: i, list: nodes };
                 if (nodes[i].children && nodes[i].children.length > 0) {
                     const found = findNodeAndParent(nodes[i].children, targetId, nodes[i]);
                     if (found) return found;
                 }
             }
             return null;
+        }
+
+        function findNodePath(nodes, targetId, path = []) {
+            for (const node of nodes) {
+                const nextPath = [...path, node];
+                if (node.id === targetId) return nextPath;
+                if (node.children && node.children.length > 0) {
+                    const found = findNodePath(node.children, targetId, nextPath);
+                    if (found) return found;
+                }
+            }
+            return null;
+        }
+
+        function updateSubtotalsAlongPath(nodeId) {
+            const path = findNodePath(projectState.tree, nodeId);
+            if (!path) return;
+            const container = document.getElementById('treeContainer');
+            if (!container) return;
+
+            for (const node of path) {
+                const rowEl = container.querySelector(`[data-id="${CSS.escape(node.id)}"]`);
+                const subEl = rowEl?.querySelector('[data-role="subtotal"]');
+                if (subEl) {
+                    subEl.textContent = formatCurrency(computeNodeTotal(node), 2);
+                }
+            }
         }
 
         function toggleExpand(nodeId) {
@@ -1034,15 +1484,37 @@
             }
         }
 
-        function updateNodeField(nodeId, field, value) {
+        function updateNodeFieldInPlace(nodeId, field, value, sourceInput = null) {
             const found = findNodeAndParent(projectState.tree, nodeId);
             if (!found) return;
+
+            const container = document.getElementById('treeContainer');
+            const syncMirrored = (val) => {
+                if (!container) return;
+                container.querySelectorAll(
+                    `input[data-id="${CSS.escape(nodeId)}"][data-field="${CSS.escape(field)}"]`
+                ).forEach((el) => {
+                    if (el !== sourceInput) el.value = val;
+                });
+            };
+
             if (field === 'qty' || field === 'cost') {
-                found.node[field] = parseFloat(value) || 0;
-            } else {
-                found.node[field] = value;
+                found.node[field] = parseNumeric(value, 0);
+                if (field === 'cost') delete found.node.laborRateId;
+                syncMirrored(value);
+                updateSubtotalsAlongPath(nodeId);
+                updateRollupHeader();
+                if (activeTab === 'client') renderClientBid();
+            } else if (field === 'unit') {
+                found.node.unit = String(value ?? '').slice(0, 12);
+                syncMirrored(found.node.unit);
+                if (activeTab === 'client') renderClientBid();
+            } else if (field === 'name') {
+                found.node.name = value;
+                if (activeTab === 'client') renderClientBid();
             }
-            renderWorkspace();
+
+            schedulePersist(true);
         }
 
         function cycleNodeType(nodeId) {
@@ -1051,6 +1523,7 @@
             if (!found) return;
             const currentIdx = order.indexOf(found.node.type || 'SUB');
             found.node.type = order[(currentIdx + 1) % order.length];
+            delete found.node.laborRateId;
             renderWorkspace();
         }
 
@@ -1068,7 +1541,7 @@
                     name: `${parentNode.name} - Initial Item`,
                     type: parentNode.type === 'DIV' ? 'TASK' : 'MAT',
                     qty: 1,
-                    unit: 'LS',
+                    unit: parentNode.unit || 'LS',
                     cost: parentNode.cost,
                     expanded: true,
                     children: []
@@ -1093,8 +1566,24 @@
         function deleteNode(nodeId) {
             const found = findNodeAndParent(projectState.tree, nodeId);
             if (!found) return;
+            const deletedName = found.node.name || 'Item';
+            lastUndoSnapshot = JSON.stringify(projectState.tree);
+
             found.list.splice(found.index, 1);
             renderWorkspace();
+
+            showToast(`Deleted "${deletedName}".`, {
+                duration: 5000,
+                actionLabel: 'Undo',
+                onAction: () => {
+                    if (!lastUndoSnapshot) return;
+                    try {
+                        projectState.tree = sanitizeTreeNodes(JSON.parse(lastUndoSnapshot));
+                        lastUndoSnapshot = null;
+                        renderWorkspace();
+                    } catch (_) {}
+                }
+            });
         }
 
         function handleQuickAddDivision() {
@@ -1118,19 +1607,15 @@
             function traverse(nodes, currentDepth) {
                 for (const n of nodes) {
                     n.expanded = currentDepth < maxDepth;
-                    if (n.children && n.children.length > 0) {
-                        traverse(n.children, currentDepth + 1);
-                    }
+                    if (n.children && n.children.length > 0) traverse(n.children, currentDepth + 1);
                 }
             }
             traverse(projectState.tree, 1);
             renderWorkspace();
         }
 
-        // ============================================================================
-        // 5. PRESET LOADERS & JSON CONVERTER
-        // ============================================================================
-        function createNewBlankProject() {
+        function createNewBlankProject(silent = false) {
+            flushPendingPersist();
             projectState = {
                 id: uid(),
                 name: `Estimate ${savedProjectsIndex.length + 1}`,
@@ -1142,7 +1627,7 @@
             };
             syncFinancialInputsFromState();
             renderWorkspace();
-            showToast('Created new blank estimate.');
+            if (!silent) showToast('New estimate created.');
         }
 
         function seedQuickDivisions() {
@@ -1156,147 +1641,175 @@
             ];
             projectState.name = "Standard Residential Template";
             projectState.tree = standardDivs.map(name => ({
-                id: uid(),
-                name,
-                type: 'DIV',
-                qty: 1,
-                unit: 'LS',
-                cost: 0,
-                expanded: true,
-                children: []
+                id: uid(), name, type: 'DIV', qty: 1, unit: 'LS', cost: 0, expanded: true, children: []
             }));
             renderWorkspace();
         }
 
-        function loadProject2WithRoofingExample() {
-            projectState = getProject2WithRoofingSample();
+        function loadProject2WithRoofingExample(asNewCopy = false) {
+            flushPendingPersist();
+            projectState = getProject2WithRoofingSample(asNewCopy);
             syncFinancialInputsFromState();
             renderWorkspace();
+            if (asNewCopy) showToast('Sample estimate loaded as a new copy.');
         }
 
         function importJsonText(rawText) {
             try {
-                const data = JSON.parse(rawText);
-                projectState.id = data.id || uid();
-                projectState.name = data.name || "Imported Project";
-                projectState.materialTax = data.materialTax ?? 0.06;
-                projectState.profitMargin = data.profitMargin ?? 0;
-                if (Array.isArray(data.laborRates)) {
-                    projectState.laborRates = data.laborRates;
+                const parsed = JSON.parse(rawText);
+                if (!parsed || typeof parsed !== 'object' || (!Array.isArray(parsed.tree) && !Array.isArray(parsed.items))) {
+                    showToast('Unrecognized estimate format.');
+                    return;
                 }
-
-                if (Array.isArray(data.tree)) {
-                    projectState.tree = data.tree;
-                } else if (Array.isArray(data.items)) {
-                    projectState.tree = data.items.map(div => ({
-                        id: div.id || uid(),
-                        name: div.description || "Division",
-                        type: "DIV",
-                        qty: div.qty ?? 1,
-                        unit: div.unit || "LS",
-                        cost: 0,
-                        expanded: true,
-                        children: Array.isArray(div.details) ? div.details.map(det => ({
-                            id: det.id || uid(),
-                            name: det.description || "Task",
-                            type: det.type || "SUB",
-                            qty: det.qty ?? 1,
-                            unit: "LS",
-                            cost: det.cost ?? 0,
-                            expanded: true,
-                            children: Array.isArray(det.children) ? det.children : []
-                        })) : []
-                    }));
-                }
+                flushPendingPersist();
+                projectState = sanitizeProject({
+                    ...parsed,
+                    name: parsed.name || 'Imported Project'
+                });
                 syncFinancialInputsFromState();
                 renderWorkspace();
                 showToast('Estimate imported.');
             } catch (err) {
-                console.error("Invalid JSON file", err);
-                showToast('Could not parse JSON file.');
+                console.error(err);
+                showToast('Invalid JSON file.');
             }
         }
 
         function importJsonFile(event) {
-            const file = event.target.files[0];
+            const input = event.target;
+            const file = input.files?.[0];
             if (!file) return;
             const reader = new FileReader();
             reader.onload = (e) => importJsonText(e.target.result);
             reader.readAsText(file);
+            input.value = '';
         }
 
         function exportJsonFile() {
+            flushPendingPersist();
             const blob = new Blob([JSON.stringify(projectState, null, 2)], { type: 'application/json' });
-            triggerBlobDownload(blob, `${(projectState.name || 'estimate').replace(/\s+/g, '_')}_recursive.json`);
+            triggerBlobDownload(blob, `${(projectState.name || 'estimate').replace(/\s+/g, '_')}.estimating-pwa.json`);
         }
 
-        // ============================================================================
-        // 6. CLIENT BID SHEET RENDERER
-        // ============================================================================
         function renderClientBid() {
             const table = document.getElementById('clientBidTable');
             if (!table) return;
 
-            document.getElementById('docProjectTitle').textContent = projectState.name || 'Construction Estimate';
+            document.getElementById('docProjectTitle').textContent = projectState.name || 'Estimate';
+            const docClientEl = document.getElementById('docClientName');
+            if (docClientEl) {
+                const trimmedClient = (projectState.clientName || '').trim();
+                docClientEl.textContent = trimmedClient ? `Prepared for ${trimmedClient}` : '';
+                docClientEl.classList.toggle('hidden', !trimmedClient);
+            }
             document.getElementById('docDate').textContent = new Date().toLocaleDateString('en-US', {
                 year: 'numeric', month: 'short', day: 'numeric'
             });
 
             const depthRadio = document.querySelector('input[name="clientDepth"]:checked');
             const maxClientDepth = depthRadio ? parseInt(depthRadio.value, 10) : 2;
+            const useColorDivisions = document.getElementById('clientColorDivisions')?.checked ?? false;
+            const scopeNames = { 1: 'Division Summary', 2: 'Task Breakdown', 99: 'Full Itemized Detail' };
+            const scopeLabel = document.getElementById('docScopeLabel');
+            if (scopeLabel) scopeLabel.textContent = scopeNames[maxClientDepth] || '';
 
-            const baseCost = projectState.tree.reduce((sum, div) => sum + computeNodeTotal(div), 0);
-            const marginRate = (parseFloat(document.getElementById('marginInput')?.value) || 0) / 100;
-            const totalBid = baseCost * (1 + marginRate);
+            const { matTaxRate, marginRate, totalBid } = calculateFinancials();
 
+            const heroTotal = document.getElementById('docHeroTotal');
+            if (heroTotal) {
+                heroTotal.textContent = formatCurrency(totalBid, 2);
+                heroTotal.className = 'text-2xl sm:text-3xl font-bold tracking-tight text-[#116530] mono';
+            }
+
+            const divisionPalette = [
+                '#9D2235',
+                '#1d4ed8',
+                '#0f766e',
+                '#b45309',
+                '#6d28d9',
+                '#0369a1',
+                '#be123c',
+                '#4338ca'
+            ];
+
+            let divIndex = 0;
             let html = `
                 <thead>
-                    <tr class="bg-slate-900 text-white font-bold text-sm">
-                        <th colspan="2" class="text-left py-2.5 px-3 uppercase tracking-wider">Total Bid Amount</th>
-                        <th class="text-right py-2.5 px-3 mono">${formatCurrency(totalBid, 2)}</th>
+                    <tr class="border-b border-black/15 text-[10px] font-semibold uppercase tracking-[0.14em] text-[#6b6b73]">
+                        <th class="text-left pb-2.5 font-semibold">Scope of Work</th>
+                        <th class="text-right pb-2.5 font-semibold w-36">Amount</th>
                     </tr>
                 </thead>
-                <tbody class="divide-y divide-slate-200">
+                <tbody>
             `;
 
-            function renderClientNodes(nodes, currentDepth) {
+            function renderClientNodes(nodes, currentDepth, parentMultiplier = 1) {
                 for (const node of nodes) {
-                    const nodeTotal = computeNodeTotal(node) * (1 + marginRate);
+                    const isLeaf = !node.children || node.children.length === 0;
+                    const nodeTaxedCost = computeNodeTaxedTotal(node, matTaxRate) * parentMultiplier;
+                    const nodeTotal = applyMargin(nodeTaxedCost, marginRate);
                     if (currentDepth === 1) {
-                        html += `
-                            <tr class="bg-slate-100 font-bold text-slate-900">
-                                <td colspan="2" class="py-2 px-3">${escapeHtml(node.name)}</td>
-                                <td class="py-2 px-3 text-right mono">${formatCurrency(nodeTotal, 2)}</td>
-                            </tr>
-                        `;
+                        divIndex += 1;
+                        const num = String(divIndex).padStart(2, '0');
+                        const divColor = divisionPalette[(divIndex - 1) % divisionPalette.length];
+                        if (useColorDivisions) {
+                            html += `
+                                <tr class="border-t border-black/15">
+                                    <td class="pt-5 pb-2.5 font-bold text-[16px] tracking-tight" style="color: ${divColor};">
+                                        <span class="mono text-[12px] font-semibold opacity-75 mr-2.5">${num}</span>${escapeHtml(node.name)}
+                                    </td>
+                                    <td class="pt-5 pb-2.5 text-right mono font-medium text-[15px]" style="color: ${divColor};">
+                                        ${formatCurrency(nodeTotal, 2)}
+                                    </td>
+                                </tr>
+                            `;
+                        } else {
+                            html += `
+                                <tr class="border-t border-black/15">
+                                    <td class="pt-4 pb-2 font-semibold text-[13px] text-[#141416] tracking-tight">
+                                        <span class="mono text-[10px] font-semibold text-[#9D2235] mr-2.5">${num}</span>${escapeHtml(node.name)}
+                                    </td>
+                                    <td class="pt-4 pb-2 text-right mono font-medium text-[13px] text-[#228b4e]">
+                                        ${formatCurrency(nodeTotal, 2)}
+                                    </td>
+                                </tr>
+                            `;
+                        }
                     } else {
-                        const indent = (currentDepth - 2) * 18;
+                        const indent = 24 + (currentDepth - 2) * 16;
+                        const isSubDetail = currentDepth > 2;
+                        const effectiveQty = parseNumeric(node.qty, 1) * parentMultiplier;
+                        const unitLabel = (node.unit || 'LS').trim();
+                        const showQtyTag = maxClientDepth === 99 && isLeaf && (effectiveQty !== 1 || (unitLabel && unitLabel.toUpperCase() !== 'LS'));
+                        const qtyTagHtml = showQtyTag
+                            ? ` <span class="mono text-[10px] text-[#8a8a93] ml-1.5">(${effectiveQty} ${escapeHtml(unitLabel)})</span>`
+                            : '';
                         html += `
-                            <tr class="text-slate-700 hover:bg-slate-50">
-                                <td colspan="2" class="py-1.5 px-3" style="padding-left: ${16 + indent}px;">
-                                    ${currentDepth > 2 ? '↳ ' : ''}${escapeHtml(node.name)}
+                            <tr class="border-t border-black/[0.04]">
+                                <td class="py-1.5 ${isSubDetail ? 'text-[#6b6b73] text-[11px]' : 'text-[#3f3f46]'}" style="padding-left: ${indent}px;">
+                                    ${escapeHtml(node.name)}${qtyTagHtml}
                                 </td>
-                                <td class="py-1.5 px-3 text-right mono ${currentDepth === 2 ? 'font-medium text-slate-900' : 'text-slate-600'}">
+                                <td class="py-1.5 text-right mono ${isSubDetail ? 'text-[11px]' : ''} text-[#141416]">
                                     ${formatCurrency(nodeTotal, 2)}
                                 </td>
                             </tr>
                         `;
                     }
-
-                    if (node.children && node.children.length > 0 && currentDepth < maxClientDepth) {
-                        renderClientNodes(node.children, currentDepth + 1);
+                    if (!isLeaf && currentDepth < maxClientDepth) {
+                        const nextMultiplier = parentMultiplier * parseNumeric(node.qty, 1);
+                        renderClientNodes(node.children, currentDepth + 1, nextMultiplier);
                     }
                 }
             }
 
-            renderClientNodes(projectState.tree, 1);
+            renderClientNodes(projectState.tree, 1, 1);
 
             html += `
                 </tbody>
                 <tfoot>
-                    <tr class="border-t-2 border-slate-900 bg-slate-900 text-white font-bold text-sm">
-                        <td colspan="2" class="py-2.5 px-3 uppercase tracking-wider">Total Bid Amount</td>
-                        <td class="py-2.5 px-3 text-right mono">${formatCurrency(totalBid, 2)}</td>
+                    <tr class="border-t-2 border-[#141416]">
+                        <td class="pt-5 pb-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-[#141416]">Total Bid Amount</td>
+                        <td class="pt-5 pb-1 text-right mono text-lg font-bold text-[#116530]">${formatCurrency(totalBid, 2)}</td>
                     </tr>
                 </tfoot>
             `;
@@ -1304,31 +1817,30 @@
             table.innerHTML = html;
         }
 
-        // ============================================================================
-        // 7. LABOR RATES & UI HELPERS
-        // ============================================================================
         function toggleLaborModal() {
             const modal = document.getElementById('laborModal');
             modal.classList.toggle('hidden');
-            if (!modal.classList.contains('hidden')) {
-                renderLaborRatesModal();
-            }
+            if (!modal.classList.contains('hidden')) renderLaborRatesModal();
         }
 
         function renderLaborRatesModal() {
             const container = document.getElementById('laborRatesList');
             container.innerHTML = projectState.laborRates.map((lr, idx) => `
-                <div class="flex items-center gap-2">
+                <div class="flex items-center gap-2" data-rate-index="${idx}">
                     <input type="text" value="${escapeHtml(lr.name)}" aria-label="Trade Name"
-                        onchange="projectState.laborRates[${idx}].name = this.value; persistStateOffline();"
-                        class="flex-1 border border-slate-300 rounded px-2 py-1">
-                    <div class="flex items-center border border-slate-300 rounded px-2 py-1 bg-slate-50">
-                        <span class="text-slate-400 mr-1">$</span>
-                        <input type="number" value="${lr.rate}" aria-label="Hourly Rate"
-                            onchange="projectState.laborRates[${idx}].rate = parseFloat(this.value) || 0; persistStateOffline();"
-                            class="w-16 bg-transparent text-right mono focus:outline-none">
-                        <span class="text-slate-400 ml-1">/hr</span>
+                        data-rate-field="name" data-rate-index="${idx}"
+                        class="flex-1 border hairline bg-white dark:bg-[#1a1a1f] rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-signal">
+                    <div class="flex items-center border hairline rounded-lg px-2.5 py-1.5 bg-black/[0.03] dark:bg-white/[0.04]">
+                        <span class="text-[#8a8a93] mr-1">$</span>
+                        <input type="number" step="any" min="0" value="${lr.rate}" aria-label="Hourly Rate"
+                            data-rate-field="rate" data-rate-index="${idx}"
+                            class="w-14 bg-transparent text-right mono focus:outline-none">
+                        <span class="text-[#8a8a93] ml-1">/hr</span>
                     </div>
+                    <button type="button" data-action="delete-rate" data-rate-index="${idx}" title="Remove Rate" aria-label="Remove Rate"
+                        class="w-7 h-7 rounded-lg hover:bg-rose-500/15 text-[#8a8a93] hover:text-rose-500 flex items-center justify-center shrink-0 transition">
+                        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                    </button>
                 </div>
             `).join('');
         }
@@ -1336,45 +1848,91 @@
         function addLaborRate() {
             projectState.laborRates.push({ id: uid(), name: "Custom Trade", rate: 40 });
             renderLaborRatesModal();
-            persistStateOffline();
+            schedulePersist(true);
+        }
+
+        function deleteLaborRate(idx) {
+            if (idx < 0 || idx >= projectState.laborRates.length) return;
+            projectState.laborRates.splice(idx, 1);
+            renderLaborRatesModal();
+            schedulePersist(true);
         }
 
         function applyQuickLaborRate(nodeId) {
             const found = findNodeAndParent(projectState.tree, nodeId);
             if (!found || !projectState.laborRates.length) return;
-            const currentCost = found.node.cost;
-            const matchIdx = projectState.laborRates.findIndex(r => r.rate === currentCost);
+
+            let matchIdx = -1;
+            if (found.node.laborRateId) {
+                matchIdx = projectState.laborRates.findIndex((r) => r.id === found.node.laborRateId);
+            }
+            if (matchIdx === -1) {
+                matchIdx = projectState.laborRates.findIndex((r) => r.rate === found.node.cost);
+            }
+
             const nextRate = projectState.laborRates[(matchIdx + 1) % projectState.laborRates.length];
             found.node.cost = nextRate.rate;
-            renderWorkspace();
+            found.node.laborRateId = nextRate.id;
+            if (!found.node.unit || found.node.unit.toUpperCase() === 'LS') {
+                found.node.unit = 'HR';
+            }
+
+            const container = document.getElementById('treeContainer');
+            if (container) {
+                container.querySelectorAll(`input[data-id="${CSS.escape(nodeId)}"][data-field="cost"]`).forEach((el) => {
+                    el.value = nextRate.rate;
+                });
+                container.querySelectorAll(`input[data-id="${CSS.escape(nodeId)}"][data-field="unit"]`).forEach((el) => {
+                    el.value = found.node.unit;
+                });
+            }
+            updateSubtotalsAlongPath(nodeId);
+            updateRollupHeader();
+            if (activeTab === 'client') renderClientBid();
+            schedulePersist(true);
+            showToast(`${nextRate.name}: $${nextRate.rate}/hr`, { duration: 1500 });
         }
 
         function updateProjectMeta(key, val) {
             projectState[key] = val;
-            renderClientBid();
-            persistStateOffline();
+            if (activeTab === 'client') renderClientBid();
+            schedulePersist(true);
         }
 
         function updateFinancialParams() {
-            projectState.materialTax = (parseFloat(document.getElementById('matTaxInput').value) || 0) / 100;
-            projectState.profitMargin = (parseFloat(document.getElementById('marginInput').value) || 0) / 100;
+            const taxInput = document.getElementById('matTaxInput');
+            const marginInput = document.getElementById('marginInput');
+            const rawTaxPct = parseNumeric(taxInput.value, 0);
+            const rawMarginPct = parseNumeric(marginInput.value, 0);
+
+            const clampedTaxPct = Math.max(0, rawTaxPct);
+            const clampedMarginPct = Math.min(99.9, Math.max(0, rawMarginPct));
+
+            if (rawMarginPct > 99.9) marginInput.value = '99.9';
+            if (rawTaxPct < 0) taxInput.value = '0';
+            if (rawMarginPct < 0) marginInput.value = '0';
+
+            projectState.materialTax = clampedTaxPct / 100;
+            projectState.profitMargin = clampedMarginPct / 100;
             updateRollupHeader();
-            renderClientBid();
-            persistStateOffline();
+            if (activeTab === 'client') renderClientBid();
+            schedulePersist(true);
         }
 
         function switchTab(tabId) {
+            activeTab = tabId;
             ['workspace', 'client'].forEach(t => {
                 document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== tabId);
                 const btn = document.getElementById(`tabBtn-${t}`);
                 btn.setAttribute('aria-selected', t === tabId ? 'true' : 'false');
                 if (t === tabId) {
-                    btn.className = "px-2.5 py-1 text-xs font-medium rounded bg-amber-500 text-slate-950 transition";
+                    btn.className = "px-3 py-1 text-xs font-semibold rounded-md bg-[#141416] text-white dark:bg-[#f4f3ee] dark:text-[#0e0e10] transition";
                 } else {
-                    btn.className = "px-2.5 py-1 text-xs font-medium rounded text-slate-300 hover:text-white transition";
+                    btn.className = "px-3 py-1 text-xs font-medium rounded-md text-[#6b6b73] dark:text-[#8a8a93] hover:text-[#141416] dark:hover:text-white transition";
                 }
             });
             document.getElementById('workspaceToolbar').classList.toggle('hidden', tabId !== 'workspace');
+            if (tabId === 'client') renderClientBid();
         }
 
         function escapeHtml(str) {
@@ -1385,15 +1943,62 @@
                 .replace(/"/g, '&quot;');
         }
 
-        // Boot app: open IndexedDB, restore offline state, handle OS launch intents, and init PWA
-        window.onload = async function() {
-            const restored = await restoreOfflineState();
-            if (!restored) {
-                loadProject2WithRoofingExample();
-            } else {
-                renderWorkspace(false);
+        function initDelegatedListeners() {
+            const treeContainer = document.getElementById('treeContainer');
+            if (treeContainer) {
+                treeContainer.addEventListener('click', (e) => {
+                    const btn = e.target.closest('button[data-action]');
+                    if (!btn) return;
+                    const action = btn.dataset.action;
+                    const id = btn.dataset.id;
+                    if (!id) return;
+
+                    if (action === 'toggle-expand') toggleExpand(id);
+                    else if (action === 'cycle-type') cycleNodeType(id);
+                    else if (action === 'quick-labor') applyQuickLaborRate(id);
+                    else if (action === 'add-child') addChildNode(id);
+                    else if (action === 'delete-node') deleteNode(id);
+                });
+
+                treeContainer.addEventListener('input', (e) => {
+                    const input = e.target.closest('input[data-field]');
+                    if (!input) return;
+                    updateNodeFieldInPlace(input.dataset.id, input.dataset.field, input.value, input);
+                });
             }
-            handleOsLaunchIntents();
+
+            const laborRatesList = document.getElementById('laborRatesList');
+            if (laborRatesList) {
+                laborRatesList.addEventListener('input', (e) => {
+                    const input = e.target.closest('input[data-rate-field]');
+                    if (!input) return;
+                    const idx = parseInt(input.dataset.rateIndex, 10);
+                    if (!Number.isInteger(idx) || !projectState.laborRates[idx]) return;
+                    const field = input.dataset.rateField;
+                    if (field === 'name') {
+                        projectState.laborRates[idx].name = input.value;
+                    } else if (field === 'rate') {
+                        projectState.laborRates[idx].rate = Math.max(0, parseNumeric(input.value, 0));
+                    }
+                    schedulePersist(true);
+                });
+
+                laborRatesList.addEventListener('click', (e) => {
+                    const btn = e.target.closest('button[data-action="delete-rate"]');
+                    if (!btn) return;
+                    const idx = parseInt(btn.dataset.rateIndex, 10);
+                    if (Number.isInteger(idx)) deleteLaborRate(idx);
+                });
+            }
+        }
+
+        window.onload = async function() {
+            initTheme();
+            initDelegatedListeners();
+            const restored = await restoreOfflineState();
+            if (!restored) loadProject2WithRoofingExample(false);
+            else renderWorkspace(false);
+            await handleOsLaunchIntents();
             await initPwaInstallability();
         };
     </script>
