@@ -264,17 +264,17 @@
                         <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
                     </button>
                 </div>
-                <button onclick="createNewBlankProject()" class="px-2.5 py-1.5 rounded-lg border hairline hover:bg-black/5 dark:hover:bg-white/5 text-[#141416] dark:text-[#e4e4e7] font-medium transition">
+                <button onclick="openNewProjectModal()" class="px-2.5 py-1.5 rounded-lg border hairline hover:bg-black/5 dark:hover:bg-white/5 text-[#141416] dark:text-[#e4e4e7] font-medium transition">
                     + New
                 </button>
-                <button onclick="loadProject2WithRoofingExample(true)" class="px-2.5 py-1.5 rounded-lg border hairline hover:bg-black/5 dark:hover:bg-white/5 text-[#6b6b73] dark:text-[#a1a1aa] hover:text-[#141416] dark:hover:text-white font-medium transition">
-                    Sample
+                <button onclick="openSnapshotModal()" title="Save current divisions and tasks as a reusable baseline" class="px-2.5 py-1.5 rounded-lg border hairline hover:bg-black/5 dark:hover:bg-white/5 text-[#6b6b73] dark:text-[#a1a1aa] hover:text-[#141416] dark:hover:text-white font-medium transition">
+                    Snapshot
                 </button>
                 <label class="px-2.5 py-1.5 rounded-lg border hairline hover:bg-black/5 dark:hover:bg-white/5 text-[#6b6b73] dark:text-[#a1a1aa] hover:text-[#141416] dark:hover:text-white font-medium cursor-pointer transition">
                     Import
                     <input type="file" accept=".json,application/json" class="hidden" onchange="importJsonFile(event)">
                 </label>
-                <button onclick="exportJsonFile()" class="px-2.5 py-1.5 rounded-lg border hairline hover:bg-black/5 dark:hover:bg-white/5 text-[#6b6b73] dark:text-[#a1a1aa] hover:text-[#141416] dark:hover:text-white font-medium transition">
+                <button onclick="openExportModal()" class="px-2.5 py-1.5 rounded-lg border hairline hover:bg-black/5 dark:hover:bg-white/5 text-[#6b6b73] dark:text-[#a1a1aa] hover:text-[#141416] dark:hover:text-white font-medium transition">
                     Export
                 </button>
                 <input id="clientNameInput" type="text" value="" aria-label="Client Name" placeholder="Client / Prepared for..."
@@ -328,11 +328,12 @@
                     <p class="text-xs text-[#6b6b73] dark:text-[#8a8a93] mb-4">No divisions yet. Start from a template or add a division below.</p>
                     <div class="flex flex-wrap items-center justify-center gap-2">
                         <button onclick="seedQuickDivisions()" class="px-3.5 py-2 rounded-xl border hairline bg-black/[0.03] dark:bg-white/[0.04] hover:bg-black/[0.07] dark:hover:bg-white/[0.08] text-xs font-medium transition">
-                            + Standard Divisions
+                            + Standard
                         </button>
                         <button onclick="loadProject2WithRoofingExample(true)" class="px-3.5 py-2 rounded-xl bg-signal text-white text-xs font-semibold hover:bg-signal/90 transition">
-                            Load Sample Estimate
+                            + Sample
                         </button>
+                        <div id="emptyStateSnapshots" class="contents"></div>
                     </div>
                 </div>
 
@@ -430,6 +431,141 @@
         </div>
     </div>
 
+    <div id="newProjectModal" role="dialog" aria-modal="true" aria-labelledby="newProjectModalTitle" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4 no-print">
+        <div class="surface-card rounded-2xl shadow-2xl max-w-md w-full overflow-hidden">
+            <div class="px-4 py-3 border-b hairline flex items-center justify-between">
+                <h3 id="newProjectModalTitle" class="text-xs font-semibold uppercase tracking-[0.12em]">Start New Project</h3>
+                <button type="button" onclick="closeNewProjectModal()" aria-label="Close" class="p-1 rounded-md text-[#8a8a93] hover:text-[#141416] dark:hover:text-white transition">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                </button>
+            </div>
+            <div class="p-4 space-y-3 text-xs max-h-[70vh] overflow-y-auto">
+                <div class="space-y-1.5">
+                    <button type="button" data-new-option="blank" class="w-full text-left px-3 py-2.5 rounded-xl border hairline bg-black/[0.02] dark:bg-white/[0.03] hover:bg-black/[0.06] dark:hover:bg-white/[0.07] transition flex items-center justify-between gap-2">
+                        <div>
+                            <span class="font-semibold text-[#141416] dark:text-[#f4f3ee] block">+ New</span>
+                            <span class="text-[11px] text-[#6b6b73] dark:text-[#8a8a93]">Blank estimate with no divisions</span>
+                        </div>
+                        <span class="mono text-[10px] text-[#8a8a93] uppercase tracking-wider">Blank</span>
+                    </button>
+                    <button type="button" data-new-option="sample" class="w-full text-left px-3 py-2.5 rounded-xl border hairline bg-black/[0.02] dark:bg-white/[0.03] hover:bg-black/[0.06] dark:hover:bg-white/[0.07] transition flex items-center justify-between gap-2">
+                        <div>
+                            <span class="font-semibold text-[#141416] dark:text-[#f4f3ee] block">+ Sample</span>
+                            <span class="text-[11px] text-[#6b6b73] dark:text-[#8a8a93]">Full residential build with roofing breakdown</span>
+                        </div>
+                        <span class="mono text-[10px] text-signal uppercase tracking-wider">Demo</span>
+                    </button>
+                    <button type="button" data-new-option="standard" class="w-full text-left px-3 py-2.5 rounded-xl border hairline bg-black/[0.02] dark:bg-white/[0.03] hover:bg-black/[0.06] dark:hover:bg-white/[0.07] transition flex items-center justify-between gap-2">
+                        <div>
+                            <span class="font-semibold text-[#141416] dark:text-[#f4f3ee] block">+ Standard</span>
+                            <span class="text-[11px] text-[#6b6b73] dark:text-[#8a8a93]">6 standard residential divisions</span>
+                        </div>
+                        <span class="mono text-[10px] text-[#8a8a93] uppercase tracking-wider">6 Divs</span>
+                    </button>
+                </div>
+
+                <div class="pt-2 border-t hairline">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-[10px] font-semibold uppercase tracking-[0.12em] text-[#6b6b73] dark:text-[#8a8a93]">Saved Snapshots</span>
+                        <button type="button" onclick="closeNewProjectModal(); openSnapshotModal();" class="text-[11px] font-medium text-signal hover:underline">
+                            + Save Current
+                        </button>
+                    </div>
+                    <div id="newProjectSnapshotsList" class="space-y-1.5"></div>
+                </div>
+            </div>
+            <div class="px-4 py-3 border-t hairline flex justify-end">
+                <button type="button" onclick="closeNewProjectModal()" class="px-4 py-1.5 rounded-lg border hairline text-xs font-medium hover:bg-black/5 dark:hover:bg-white/5 transition">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="snapshotModal" role="dialog" aria-modal="true" aria-labelledby="snapshotModalTitle" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4 no-print">
+        <div class="surface-card rounded-2xl shadow-2xl max-w-sm w-full overflow-hidden">
+            <div class="px-4 py-3 border-b hairline flex items-center justify-between">
+                <h3 id="snapshotModalTitle" class="text-xs font-semibold uppercase tracking-[0.12em]">Save Baseline Snapshot</h3>
+                <button type="button" onclick="closeSnapshotModal()" aria-label="Close" class="p-1 rounded-md text-[#8a8a93] hover:text-[#141416] dark:hover:text-white transition">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                </button>
+            </div>
+            <div class="p-4 space-y-3 text-xs">
+                <p id="snapshotSummary" class="text-[11px] text-[#6b6b73] dark:text-[#8a8a93] mono"></p>
+                <label class="block space-y-1">
+                    <span class="text-[11px] font-medium text-[#6b6b73] dark:text-[#a1a1aa]">Snapshot Name</span>
+                    <input id="snapshotNameInput" type="text" maxlength="80" placeholder="e.g., Custom Home Baseline"
+                        onkeydown="if(event.key==='Enter') saveCurrentAsSnapshot()"
+                        class="w-full border hairline bg-white dark:bg-[#1a1a1f] text-[#141416] dark:text-[#f4f3ee] rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-signal transition">
+                </label>
+                <div class="space-y-1">
+                    <span class="text-[11px] font-medium text-[#6b6b73] dark:text-[#a1a1aa] block">Pricing</span>
+                    <div class="grid grid-cols-2 gap-1 bg-black/[0.04] dark:bg-white/[0.04] p-0.5 rounded-lg border hairline">
+                        <label class="cursor-pointer">
+                            <input type="radio" name="snapshotPricing" value="keep" checked class="peer sr-only">
+                            <span class="block text-center px-2 py-1.5 rounded-md text-[#6b6b73] dark:text-[#8a8a93] peer-checked:bg-[#141416] peer-checked:text-white dark:peer-checked:bg-[#f4f3ee] dark:peer-checked:text-[#0e0e10] font-medium transition">Keep Costs</span>
+                        </label>
+                        <label class="cursor-pointer">
+                            <input type="radio" name="snapshotPricing" value="zero" class="peer sr-only">
+                            <span class="block text-center px-2 py-1.5 rounded-md text-[#6b6b73] dark:text-[#8a8a93] peer-checked:bg-[#141416] peer-checked:text-white dark:peer-checked:bg-[#f4f3ee] dark:peer-checked:text-[#0e0e10] font-medium transition">Zero Costs</span>
+                        </label>
+                    </div>
+                </div>
+            </div>
+            <div class="px-4 py-3 border-t hairline flex items-center justify-end gap-2">
+                <button type="button" onclick="closeSnapshotModal()" class="px-3.5 py-1.5 rounded-lg border hairline text-xs font-medium hover:bg-black/5 dark:hover:bg-white/5 transition">Cancel</button>
+                <button type="button" onclick="saveCurrentAsSnapshot()" class="px-4 py-1.5 bg-signal text-white rounded-lg text-xs font-semibold hover:bg-signal/90 transition">Save Snapshot</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="exportModal" role="dialog" aria-modal="true" aria-labelledby="exportModalTitle" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4 no-print">
+        <div class="surface-card rounded-2xl shadow-2xl max-w-md w-full overflow-hidden">
+            <div class="px-4 py-3 border-b hairline flex items-center justify-between">
+                <h3 id="exportModalTitle" class="text-xs font-semibold uppercase tracking-[0.12em]">Export Estimates &amp; Baselines</h3>
+                <button type="button" onclick="closeExportModal()" aria-label="Close" class="p-1 rounded-md text-[#8a8a93] hover:text-[#141416] dark:hover:text-white transition">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                </button>
+            </div>
+            <div class="p-4 space-y-4 text-xs max-h-[72vh] overflow-y-auto">
+                <div class="space-y-1.5">
+                    <span class="text-[10px] font-semibold uppercase tracking-[0.12em] text-[#6b6b73] dark:text-[#8a8a93] block">Quick Export</span>
+                    <button type="button" onclick="exportCurrentProjectJson()" class="w-full text-left px-3 py-2.5 rounded-xl border hairline bg-black/[0.02] dark:bg-white/[0.03] hover:bg-black/[0.06] dark:hover:bg-white/[0.07] transition flex items-center justify-between gap-2">
+                        <div class="min-w-0">
+                            <span class="font-semibold text-[#141416] dark:text-[#f4f3ee] block">Current Project</span>
+                            <span id="exportCurrentProjectLabel" class="text-[11px] text-[#6b6b73] dark:text-[#8a8a93] block truncate">Single estimate JSON file</span>
+                        </div>
+                        <span class="mono text-[10px] text-[#8a8a93] uppercase tracking-wider shrink-0">.json</span>
+                    </button>
+                    <button type="button" id="exportBaselinesBtn" onclick="exportBaselinesLibraryJson()" class="w-full text-left px-3 py-2.5 rounded-xl border hairline bg-black/[0.02] dark:bg-white/[0.03] hover:bg-black/[0.06] dark:hover:bg-white/[0.07] transition flex items-center justify-between gap-2">
+                        <div class="min-w-0">
+                            <span class="font-semibold text-[#141416] dark:text-[#f4f3ee] block">Baselines Library</span>
+                            <span id="exportBaselinesCountLabel" class="text-[11px] text-[#6b6b73] dark:text-[#8a8a93] block truncate">All saved snapshots</span>
+                        </div>
+                        <span class="mono text-[10px] text-[#8a8a93] uppercase tracking-wider shrink-0">Baselines</span>
+                    </button>
+                </div>
+
+                <div class="pt-3 border-t hairline space-y-2.5">
+                    <div class="flex items-center justify-between">
+                        <span class="text-[10px] font-semibold uppercase tracking-[0.12em] text-[#6b6b73] dark:text-[#8a8a93]">Multi-Project / Full Backup</span>
+                        <button type="button" id="exportToggleAllBtn" onclick="toggleAllExportProjects()" class="text-[11px] font-medium text-signal hover:underline">
+                            Select None
+                        </button>
+                    </div>
+                    <div id="exportProjectsList" class="space-y-1.5 max-h-44 overflow-y-auto pr-1"></div>
+                    <label class="flex items-center gap-2 px-2.5 py-2 rounded-xl border hairline bg-black/[0.02] dark:bg-white/[0.03] cursor-pointer select-none">
+                        <input id="exportIncludeBaselines" type="checkbox" checked class="accent-[#9D2235] rounded">
+                        <span class="text-[#141416] dark:text-[#f4f3ee] font-medium">Include Saved Baselines</span>
+                        <span id="exportBundleBaselinesTag" class="ml-auto mono text-[10px] text-[#8a8a93]">0</span>
+                    </label>
+                </div>
+            </div>
+            <div class="px-4 py-3 border-t hairline flex items-center justify-end gap-2">
+                <button type="button" onclick="closeExportModal()" class="px-3.5 py-1.5 rounded-lg border hairline text-xs font-medium hover:bg-black/5 dark:hover:bg-white/5 transition">Cancel</button>
+                <button type="button" onclick="exportSelectedBundleJson()" class="px-4 py-1.5 bg-signal text-white rounded-lg text-xs font-semibold hover:bg-signal/90 transition">Export Backup Bundle</button>
+            </div>
+        </div>
+    </div>
+
     <div id="iosInstallBanner" role="region" aria-label="Install on iPhone" class="hidden fixed inset-x-3 bottom-3 sm:left-4 sm:right-auto sm:max-w-sm z-40 no-print" style="padding-bottom: env(safe-area-inset-bottom);">
         <div class="surface-card rounded-2xl shadow-xl px-3.5 py-2.5 flex items-center gap-3">
             <div class="w-8 h-8 rounded-xl bg-[#141416] dark:bg-[#1e1e23] border hairline flex items-center justify-center shrink-0">
@@ -451,16 +587,19 @@
     <script>
         const STORAGE_KEY = 'estimating_pwa_current_estimate_v1';
         const ACTIVE_ID_KEY = 'estimating_pwa_active_project_id_v1';
+        const TEMPLATES_KEY = 'estimating_pwa_templates_v1';
         const THEME_KEY = 'estimating_pwa_theme_v1';
         const IOS_HINT_DISMISSED_KEY = 'estimating_pwa_ios_hint_dismissed_v1';
         const IDB_NAME = 'Estimating-pwa';
-        const IDB_VERSION = 1;
+        const IDB_VERSION = 2;
         const IDB_STORE = 'projects';
+        const IDB_TEMPLATES_STORE = 'templates';
         const VALID_NODE_TYPES = new Set(['DIV', 'TASK', 'MAT', 'LAB', 'SUB']);
         const SAFE_ID_REGEX = /^[a-zA-Z0-9_-]{1,64}$/;
 
         let idbInstance = null;
         let savedProjectsIndex = [];
+        let savedTemplatesIndex = [];
         let activeTab = 'workspace';
         let persistTimer = null;
         let pendingBroadcast = false;
@@ -488,6 +627,9 @@
                         const db = e.target.result;
                         if (!db.objectStoreNames.contains(IDB_STORE)) {
                             db.createObjectStore(IDB_STORE, { keyPath: 'id' });
+                        }
+                        if (!db.objectStoreNames.contains(IDB_TEMPLATES_STORE)) {
+                            db.createObjectStore(IDB_TEMPLATES_STORE, { keyPath: 'id' });
                         }
                     };
                     req.onsuccess = (e) => { idbInstance = e.target.result; resolve(idbInstance); };
@@ -556,6 +698,85 @@
                     resolve([]);
                 }
             });
+        }
+
+        async function idbPutTemplate(template) {
+            const db = await openIndexedDB();
+            if (!db || !template || !template.id || !db.objectStoreNames.contains(IDB_TEMPLATES_STORE)) return false;
+            return new Promise((resolve) => {
+                try {
+                    const tx = db.transaction(IDB_TEMPLATES_STORE, 'readwrite');
+                    tx.objectStore(IDB_TEMPLATES_STORE).put(template);
+                    tx.oncomplete = () => resolve(true);
+                    tx.onerror = () => resolve(false);
+                } catch (_) {
+                    resolve(false);
+                }
+            });
+        }
+
+        async function idbGetAllTemplates() {
+            const db = await openIndexedDB();
+            if (!db || !db.objectStoreNames.contains(IDB_TEMPLATES_STORE)) return null;
+            return new Promise((resolve) => {
+                try {
+                    const tx = db.transaction(IDB_TEMPLATES_STORE, 'readonly');
+                    const req = tx.objectStore(IDB_TEMPLATES_STORE).getAll();
+                    req.onsuccess = () => resolve(req.result || []);
+                    req.onerror = () => resolve(null);
+                } catch (_) {
+                    resolve(null);
+                }
+            });
+        }
+
+        async function idbDeleteTemplate(id) {
+            const db = await openIndexedDB();
+            if (!db || !id || !db.objectStoreNames.contains(IDB_TEMPLATES_STORE)) return false;
+            return new Promise((resolve) => {
+                try {
+                    const tx = db.transaction(IDB_TEMPLATES_STORE, 'readwrite');
+                    tx.objectStore(IDB_TEMPLATES_STORE).delete(id);
+                    tx.oncomplete = () => resolve(true);
+                    tx.onerror = () => resolve(false);
+                } catch (_) {
+                    resolve(false);
+                }
+            });
+        }
+
+        function saveTemplatesToLocalFallback(templates) {
+            try {
+                localStorage.setItem(TEMPLATES_KEY, JSON.stringify(templates));
+            } catch (_) {}
+        }
+
+        function readTemplatesFromLocalFallback() {
+            try {
+                const raw = localStorage.getItem(TEMPLATES_KEY);
+                const parsed = raw ? JSON.parse(raw) : [];
+                return Array.isArray(parsed) ? parsed : [];
+            } catch (_) {
+                return [];
+            }
+        }
+
+        async function loadSavedTemplates() {
+            const fromIdb = await idbGetAllTemplates();
+            let list = Array.isArray(fromIdb) ? fromIdb : readTemplatesFromLocalFallback();
+            if (Array.isArray(fromIdb) && fromIdb.length === 0) {
+                const localList = readTemplatesFromLocalFallback();
+                if (localList.length > 0) {
+                    list = localList;
+                    for (const tpl of localList) await idbPutTemplate(tpl);
+                }
+            }
+            list.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+            savedTemplatesIndex = list;
+            saveTemplatesToLocalFallback(list);
+            renderEmptyStateSnapshots();
+            renderNewProjectOptions();
+            return list;
         }
 
         async function refreshSavedProjectsDropdown() {
@@ -643,6 +864,8 @@
                             renderWorkspace(false);
                         }
                     });
+                } else if (msg.type === 'TEMPLATES_UPDATED' && msg.sender !== windowTabId) {
+                    loadSavedTemplates();
                 }
             };
         }
@@ -656,7 +879,7 @@
             const shareUrl = params.get('share_url');
             const protocolUri = params.get('uri');
 
-            if (action === 'new') createNewBlankProject();
+            if (action === 'new') openNewProjectModal();
             if (tab === 'client') switchTab('client');
 
             if (shareTitle || shareText || shareUrl) {
@@ -675,7 +898,7 @@
                 const [route, arg] = cleaned.split('/');
                 const normalizedRoute = (route || '').toLowerCase();
                 if (normalizedRoute === 'new') {
-                    createNewBlankProject();
+                    openNewProjectModal();
                 } else if (normalizedRoute === 'client' || normalizedRoute === 'bid') {
                     switchTab('client');
                 } else if (normalizedRoute === 'project' && arg && SAFE_ID_REGEX.test(arg)) {
@@ -886,6 +1109,9 @@
         window.addEventListener('keydown', (e) => {
             if (e.key === 'Escape') {
                 document.getElementById('laborModal')?.classList.add('hidden');
+                closeNewProjectModal();
+                closeSnapshotModal();
+                closeExportModal();
             }
         });
 
@@ -1133,6 +1359,26 @@
                 profitMargin: clampMarginRate(data.profitMargin ?? 0),
                 laborRates: sanitizeLaborRates(data.laborRates),
                 tree: sanitizeTreeNodes(rawTree, 0, seenNodeIds)
+            };
+        }
+
+        function sanitizeTemplate(rawData) {
+            const data = (rawData && typeof rawData === 'object') ? rawData : {};
+            const tplId = (typeof data.id === 'string' && SAFE_ID_REGEX.test(data.id)) ? data.id : uid();
+            const seenNodeIds = new Set();
+            const tree = sanitizeTreeNodes(Array.isArray(data.tree) ? data.tree : [], 0, seenNodeIds);
+            const stats = countTreeStats(tree);
+            return {
+                id: tplId,
+                name: String(data.name ?? 'Imported Baseline').slice(0, 80),
+                zeroCosts: Boolean(data.zeroCosts),
+                divisionsCount: stats.divisions,
+                itemsCount: stats.items,
+                materialTax: clampTaxRate(data.materialTax ?? 0.06),
+                profitMargin: clampMarginRate(data.profitMargin ?? 0),
+                laborRates: sanitizeLaborRates(data.laborRates),
+                tree,
+                createdAt: Number.isFinite(data.createdAt) ? data.createdAt : Date.now()
             };
         }
 
@@ -1674,13 +1920,337 @@
             if (asNewCopy) showToast('Sample estimate loaded as a new copy.');
         }
 
-        function importJsonText(rawText) {
+        function countTreeStats(nodes) {
+            let divisions = Array.isArray(nodes) ? nodes.length : 0;
+            let items = 0;
+            function walk(list) {
+                if (!Array.isArray(list)) return;
+                for (const n of list) {
+                    if (!n.children || n.children.length === 0) items += 1;
+                    else walk(n.children);
+                }
+            }
+            walk(nodes);
+            return { divisions, items };
+        }
+
+        function cloneTreeNodes(nodes, { zeroCosts = false } = {}) {
+            if (!Array.isArray(nodes)) return [];
+            return nodes.map((n) => {
+                const hasChildren = Array.isArray(n.children) && n.children.length > 0;
+                const cloned = {
+                    id: uid(),
+                    name: n.name || '',
+                    type: n.type || 'SUB',
+                    qty: (zeroCosts && !hasChildren) ? 1 : parseNumeric(n.qty, 1),
+                    unit: n.unit || 'LS',
+                    cost: (zeroCosts && !hasChildren) ? 0 : parseNumeric(n.cost, 0),
+                    expanded: n.expanded !== false,
+                    children: hasChildren ? cloneTreeNodes(n.children, { zeroCosts }) : []
+                };
+                if (!zeroCosts && n.laborRateId) {
+                    cloned.laborRateId = n.laborRateId;
+                }
+                return cloned;
+            });
+        }
+
+        function openSnapshotModal() {
+            if (!projectState.tree || projectState.tree.length === 0) {
+                showToast('Add at least one division before saving a snapshot.');
+                return;
+            }
+            const modal = document.getElementById('snapshotModal');
+            const nameInput = document.getElementById('snapshotNameInput');
+            const summaryEl = document.getElementById('snapshotSummary');
+            const { divisions, items } = countTreeStats(projectState.tree);
+            const rateCount = (projectState.laborRates || []).length;
+
+            if (summaryEl) {
+                summaryEl.textContent = `${divisions} div${divisions === 1 ? '' : 's'} · ${items} line item${items === 1 ? '' : 's'} · ${rateCount} labor rate${rateCount === 1 ? '' : 's'}`;
+            }
+            if (nameInput) {
+                nameInput.value = (projectState.name || 'Custom Baseline').trim();
+            }
+            modal?.classList.remove('hidden');
+            setTimeout(() => {
+                nameInput?.focus();
+                nameInput?.select();
+            }, 20);
+        }
+
+        function closeSnapshotModal() {
+            document.getElementById('snapshotModal')?.classList.add('hidden');
+        }
+
+        async function saveCurrentAsSnapshot() {
+            if (!projectState.tree || projectState.tree.length === 0) {
+                showToast('Nothing to snapshot.');
+                closeSnapshotModal();
+                return;
+            }
+            const nameInput = document.getElementById('snapshotNameInput');
+            const pricingMode = document.querySelector('input[name="snapshotPricing"]:checked')?.value || 'keep';
+            const zeroCosts = pricingMode === 'zero';
+            const rawName = (nameInput?.value || '').trim();
+            const snapshotName = (rawName || projectState.name || `Snapshot ${savedTemplatesIndex.length + 1}`).slice(0, 80);
+
+            const clonedTree = cloneTreeNodes(projectState.tree, { zeroCosts });
+            const stats = countTreeStats(clonedTree);
+            const template = {
+                id: uid(),
+                name: snapshotName,
+                zeroCosts,
+                divisionsCount: stats.divisions,
+                itemsCount: stats.items,
+                materialTax: clampTaxRate(projectState.materialTax ?? 0.06),
+                profitMargin: clampMarginRate(projectState.profitMargin ?? 0),
+                laborRates: sanitizeLaborRates(projectState.laborRates),
+                tree: clonedTree,
+                createdAt: Date.now()
+            };
+
+            await idbPutTemplate(template);
+            savedTemplatesIndex = [template, ...savedTemplatesIndex.filter((t) => t.id !== template.id)];
+            saveTemplatesToLocalFallback(savedTemplatesIndex);
+            renderEmptyStateSnapshots();
+            renderNewProjectOptions();
+
+            if (syncChannel) {
+                syncChannel.postMessage({ type: 'TEMPLATES_UPDATED', sender: windowTabId });
+            }
+
+            closeSnapshotModal();
+            showToast(`Saved snapshot "${snapshotName}".`);
+        }
+
+        function openNewProjectModal() {
+            renderNewProjectOptions();
+            document.getElementById('newProjectModal')?.classList.remove('hidden');
+        }
+
+        function closeNewProjectModal() {
+            document.getElementById('newProjectModal')?.classList.add('hidden');
+        }
+
+        function renderNewProjectOptions() {
+            const container = document.getElementById('newProjectSnapshotsList');
+            if (!container) return;
+
+            if (!savedTemplatesIndex.length) {
+                container.innerHTML = `<p class="text-[11px] text-[#6b6b73] dark:text-[#8a8a93] py-2">No snapshots saved yet. Click Snapshot in the toolbar to save your current divisions and tasks as a reusable baseline.</p>`;
+                return;
+            }
+
+            container.innerHTML = savedTemplatesIndex.map((tpl) => {
+                const safeId = escapeHtml(tpl.id);
+                const stats = (tpl.divisionsCount !== undefined && tpl.itemsCount !== undefined)
+                    ? { divisions: tpl.divisionsCount, items: tpl.itemsCount }
+                    : countTreeStats(tpl.tree);
+                const pricingTag = tpl.zeroCosts ? 'Zeroed' : 'Priced';
+                return `
+                    <div class="flex items-center gap-1.5">
+                        <button type="button" data-new-template-id="${safeId}" class="flex-1 min-w-0 text-left px-3 py-2 rounded-xl border hairline bg-black/[0.02] dark:bg-white/[0.03] hover:bg-black/[0.06] dark:hover:bg-white/[0.07] transition flex items-center justify-between gap-2">
+                            <div class="min-w-0">
+                                <span class="font-semibold text-[#141416] dark:text-[#f4f3ee] block truncate">+ ${escapeHtml(tpl.name)}</span>
+                                <span class="text-[11px] text-[#6b6b73] dark:text-[#8a8a93]">${stats.divisions} div${stats.divisions === 1 ? '' : 's'} · ${stats.items} item${stats.items === 1 ? '' : 's'}</span>
+                            </div>
+                            <span class="mono text-[10px] text-[#8a8a93] uppercase tracking-wider shrink-0">${pricingTag}</span>
+                        </button>
+                        <button type="button" data-delete-template-id="${safeId}" title="Delete Snapshot" aria-label="Delete Snapshot ${escapeHtml(tpl.name)}"
+                            class="w-8 h-8 rounded-xl border hairline hover:bg-rose-500/15 hover:border-rose-500/30 text-[#8a8a93] hover:text-rose-500 flex items-center justify-center shrink-0 transition">
+                            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                        </button>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function renderEmptyStateSnapshots() {
+            const container = document.getElementById('emptyStateSnapshots');
+            if (!container) return;
+            if (!savedTemplatesIndex.length) {
+                container.innerHTML = '';
+                return;
+            }
+            container.innerHTML = savedTemplatesIndex.map((tpl) => `
+                <button type="button" data-empty-template-id="${escapeHtml(tpl.id)}"
+                    class="px-3.5 py-2 rounded-xl border hairline bg-black/[0.03] dark:bg-white/[0.04] hover:bg-black/[0.07] dark:hover:bg-white/[0.08] text-xs font-medium transition">
+                    + ${escapeHtml(tpl.name)}
+                </button>
+            `).join('');
+        }
+
+        function createProjectFromStandard() {
+            flushPendingPersist();
+            const standardDivs = [
+                "Pre-Construction",
+                "Site Work & Foundation",
+                "Framing",
+                "Utilities (MEP)",
+                "Interior Finish",
+                "Exterior Finish"
+            ];
+            projectState = {
+                id: uid(),
+                name: `Standard Estimate ${savedProjectsIndex.length + 1}`,
+                clientName: "",
+                materialTax: 0.06,
+                profitMargin: 0,
+                laborRates: sanitizeLaborRates(projectState.laborRates),
+                tree: standardDivs.map((name) => ({
+                    id: uid(), name, type: 'DIV', qty: 1, unit: 'LS', cost: 0, expanded: true, children: []
+                }))
+            };
+            syncFinancialInputsFromState();
+            renderWorkspace();
+            showToast('New project created from Standard divisions.');
+        }
+
+        function createProjectFromTemplate(templateId) {
+            const tpl = savedTemplatesIndex.find((t) => t.id === templateId);
+            if (!tpl) return;
+            flushPendingPersist();
+            projectState = sanitizeProject({
+                id: uid(),
+                name: `${tpl.name} (${savedProjectsIndex.length + 1})`,
+                clientName: "",
+                materialTax: tpl.materialTax ?? 0.06,
+                profitMargin: tpl.profitMargin ?? 0,
+                laborRates: sanitizeLaborRates(tpl.laborRates),
+                tree: cloneTreeNodes(tpl.tree, { zeroCosts: false })
+            });
+            syncFinancialInputsFromState();
+            renderWorkspace();
+            showToast(`Started new project from "${tpl.name}".`);
+        }
+
+        async function deleteSavedTemplate(templateId) {
+            const tpl = savedTemplatesIndex.find((t) => t.id === templateId);
+            if (!tpl) return;
+            if (!window.confirm(`Delete saved snapshot "${tpl.name}"?`)) return;
+
+            await idbDeleteTemplate(templateId);
+            savedTemplatesIndex = savedTemplatesIndex.filter((t) => t.id !== templateId);
+            saveTemplatesToLocalFallback(savedTemplatesIndex);
+            renderEmptyStateSnapshots();
+            renderNewProjectOptions();
+
+            if (syncChannel) {
+                syncChannel.postMessage({ type: 'TEMPLATES_UPDATED', sender: windowTabId });
+            }
+            showToast(`Deleted snapshot "${tpl.name}".`);
+        }
+
+        async function importJsonText(rawText) {
             try {
                 const parsed = JSON.parse(rawText);
-                if (!parsed || typeof parsed !== 'object' || (!Array.isArray(parsed.tree) && !Array.isArray(parsed.items))) {
+                if (!parsed || typeof parsed !== 'object') {
                     showToast('Unrecognized estimate format.');
                     return;
                 }
+
+                const isBundle = (
+                    parsed.format === 'estimating-pwa-backup' ||
+                    Array.isArray(parsed.projects) ||
+                    Array.isArray(parsed.templates)
+                );
+
+                if (isBundle) {
+                    flushPendingPersist();
+                    let importedProjectsCount = 0;
+                    let importedBaselinesCount = 0;
+                    let activeProjectUpdated = false;
+                    let firstImportedProject = null;
+
+                    if (Array.isArray(parsed.projects)) {
+                        for (const rawProj of parsed.projects) {
+                            if (!rawProj || typeof rawProj !== 'object' || (!Array.isArray(rawProj.tree) && !Array.isArray(rawProj.items))) {
+                                continue;
+                            }
+                            const sanitized = sanitizeProject({
+                                ...rawProj,
+                                name: rawProj.name || 'Imported Project'
+                            });
+                            await idbPutProject(sanitized);
+                            if (!firstImportedProject) firstImportedProject = sanitized;
+                            if (sanitized.id === projectState.id) {
+                                projectState = sanitized;
+                                activeProjectUpdated = true;
+                            }
+                            importedProjectsCount += 1;
+                        }
+                    }
+
+                    if (Array.isArray(parsed.templates)) {
+                        const tplMap = new Map(savedTemplatesIndex.map((t) => [t.id, t]));
+                        for (const rawTpl of parsed.templates) {
+                            if (!rawTpl || typeof rawTpl !== 'object' || !Array.isArray(rawTpl.tree)) {
+                                continue;
+                            }
+                            const sanitizedTpl = sanitizeTemplate(rawTpl);
+                            await idbPutTemplate(sanitizedTpl);
+                            tplMap.set(sanitizedTpl.id, sanitizedTpl);
+                            importedBaselinesCount += 1;
+                        }
+                        if (importedBaselinesCount > 0) {
+                            savedTemplatesIndex = Array.from(tplMap.values()).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+                            saveTemplatesToLocalFallback(savedTemplatesIndex);
+                            renderEmptyStateSnapshots();
+                            renderNewProjectOptions();
+                            if (syncChannel) {
+                                syncChannel.postMessage({ type: 'TEMPLATES_UPDATED', sender: windowTabId });
+                            }
+                        }
+                    }
+
+                    if (importedProjectsCount === 0 && importedBaselinesCount === 0) {
+                        showToast('No valid projects or baselines found in file.');
+                        return;
+                    }
+
+                    if (activeProjectUpdated) {
+                        try {
+                            localStorage.setItem(STORAGE_KEY, JSON.stringify(projectState));
+                            localStorage.setItem(ACTIVE_ID_KEY, projectState.id);
+                        } catch (_) {}
+                        syncFinancialInputsFromState();
+                        renderWorkspace(false);
+                        if (syncChannel) {
+                            syncChannel.postMessage({
+                                type: 'PROJECT_UPDATED',
+                                projectId: projectState.id,
+                                sender: windowTabId
+                            });
+                        }
+                    } else if (firstImportedProject && (!projectState.tree || projectState.tree.length === 0)) {
+                        projectState = firstImportedProject;
+                        try {
+                            localStorage.setItem(STORAGE_KEY, JSON.stringify(projectState));
+                            localStorage.setItem(ACTIVE_ID_KEY, projectState.id);
+                        } catch (_) {}
+                        syncFinancialInputsFromState();
+                        renderWorkspace(false);
+                    }
+
+                    await refreshSavedProjectsDropdown();
+
+                    const parts = [];
+                    if (importedProjectsCount > 0) {
+                        parts.push(`${importedProjectsCount} project${importedProjectsCount === 1 ? '' : 's'}`);
+                    }
+                    if (importedBaselinesCount > 0) {
+                        parts.push(`${importedBaselinesCount} baseline${importedBaselinesCount === 1 ? '' : 's'}`);
+                    }
+                    showToast(`Imported ${parts.join(' and ')}.`);
+                    return;
+                }
+
+                if (!Array.isArray(parsed.tree) && !Array.isArray(parsed.items)) {
+                    showToast('Unrecognized estimate format.');
+                    return;
+                }
+
                 flushPendingPersist();
                 projectState = sanitizeProject({
                     ...parsed,
@@ -1700,15 +2270,161 @@
             const file = input.files?.[0];
             if (!file) return;
             const reader = new FileReader();
-            reader.onload = (e) => importJsonText(e.target.result);
+            reader.onload = (e) => { importJsonText(e.target.result); };
             reader.readAsText(file);
             input.value = '';
         }
 
-        function exportJsonFile() {
+        function formatDateStamp() {
+            const d = new Date();
+            const yyyy = d.getFullYear();
+            const mm = String(d.getMonth() + 1).padStart(2, '0');
+            const dd = String(d.getDate()).padStart(2, '0');
+            return `${yyyy}-${mm}-${dd}`;
+        }
+
+        async function openExportModal() {
+            flushPendingPersist();
+            await idbPutProject(projectState);
+            await refreshSavedProjectsDropdown();
+
+            const currentLabel = document.getElementById('exportCurrentProjectLabel');
+            if (currentLabel) {
+                currentLabel.textContent = projectState.name || 'Untitled Estimate';
+            }
+
+            const baseCount = savedTemplatesIndex.length;
+            const baseCountLabel = document.getElementById('exportBaselinesCountLabel');
+            if (baseCountLabel) {
+                baseCountLabel.textContent = baseCount > 0
+                    ? `${baseCount} saved snapshot${baseCount === 1 ? '' : 's'}`
+                    : 'No saved snapshots yet';
+            }
+            const baseBtn = document.getElementById('exportBaselinesBtn');
+            if (baseBtn) {
+                baseBtn.classList.toggle('opacity-50', baseCount === 0);
+            }
+            const bundleTag = document.getElementById('exportBundleBaselinesTag');
+            if (bundleTag) {
+                bundleTag.textContent = `${baseCount}`;
+            }
+            const includeBaseCheckbox = document.getElementById('exportIncludeBaselines');
+            if (includeBaseCheckbox) {
+                includeBaseCheckbox.checked = baseCount > 0;
+                includeBaseCheckbox.disabled = baseCount === 0;
+            }
+
+            renderExportProjectsList();
+            document.getElementById('exportModal')?.classList.remove('hidden');
+        }
+
+        function closeExportModal() {
+            document.getElementById('exportModal')?.classList.add('hidden');
+        }
+
+        function renderExportProjectsList() {
+            const listEl = document.getElementById('exportProjectsList');
+            if (!listEl) return;
+
+            const projects = savedProjectsIndex.length > 0 ? savedProjectsIndex : [projectState];
+            listEl.innerHTML = projects.map((p) => {
+                const safeId = escapeHtml(p.id);
+                const stats = countTreeStats(p.tree);
+                const isActive = p.id === projectState.id;
+                return `
+                    <label class="flex items-center gap-2.5 px-2.5 py-2 rounded-xl border hairline bg-black/[0.02] dark:bg-white/[0.03] hover:bg-black/[0.05] dark:hover:bg-white/[0.06] cursor-pointer select-none transition">
+                        <input type="checkbox" data-export-project-id="${safeId}" checked class="accent-[#9D2235] rounded shrink-0">
+                        <div class="min-w-0 flex-1">
+                            <span class="font-medium text-[#141416] dark:text-[#f4f3ee] block truncate">
+                                ${escapeHtml(p.name || 'Untitled Estimate')}${isActive ? ' <span class="text-[10px] text-signal font-semibold">(Active)</span>' : ''}
+                            </span>
+                            <span class="text-[10px] text-[#6b6b73] dark:text-[#8a8a93]">${stats.divisions} div${stats.divisions === 1 ? '' : 's'} · ${stats.items} item${stats.items === 1 ? '' : 's'}</span>
+                        </div>
+                    </label>
+                `;
+            }).join('');
+
+            updateExportToggleAllLabel();
+        }
+
+        function updateExportToggleAllLabel() {
+            const btn = document.getElementById('exportToggleAllBtn');
+            const boxes = Array.from(document.querySelectorAll('#exportProjectsList input[data-export-project-id]'));
+            if (!btn || !boxes.length) return;
+            const allChecked = boxes.every((b) => b.checked);
+            btn.textContent = allChecked ? 'Select None' : 'Select All';
+        }
+
+        function toggleAllExportProjects() {
+            const boxes = Array.from(document.querySelectorAll('#exportProjectsList input[data-export-project-id]'));
+            if (!boxes.length) return;
+            const allChecked = boxes.every((b) => b.checked);
+            boxes.forEach((b) => { b.checked = !allChecked; });
+            updateExportToggleAllLabel();
+        }
+
+        function exportCurrentProjectJson() {
             flushPendingPersist();
             const blob = new Blob([JSON.stringify(projectState, null, 2)], { type: 'application/json' });
             triggerBlobDownload(blob, `${(projectState.name || 'estimate').replace(/\s+/g, '_')}.estimating-pwa.json`);
+            closeExportModal();
+            showToast('Exported current project.');
+        }
+
+        function exportBaselinesLibraryJson() {
+            if (!savedTemplatesIndex.length) {
+                showToast('No saved baselines to export.');
+                return;
+            }
+            const payload = {
+                format: 'estimating-pwa-backup',
+                version: 1,
+                exportedAt: new Date().toISOString(),
+                templates: savedTemplatesIndex
+            };
+            const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+            triggerBlobDownload(blob, `estimating-pwa-baselines-${formatDateStamp()}.json`);
+            closeExportModal();
+            showToast(`Exported ${savedTemplatesIndex.length} baseline${savedTemplatesIndex.length === 1 ? '' : 's'}.`);
+        }
+
+        async function exportSelectedBundleJson() {
+            flushPendingPersist();
+            const checkedIds = new Set(
+                Array.from(document.querySelectorAll('#exportProjectsList input[data-export-project-id]:checked'))
+                    .map((el) => el.dataset.exportProjectId)
+            );
+            const includeBaselines = Boolean(document.getElementById('exportIncludeBaselines')?.checked) && savedTemplatesIndex.length > 0;
+
+            const allProjects = await idbGetAllProjects();
+            const projectsMap = new Map(allProjects.map((p) => [p.id, p]));
+            projectsMap.set(projectState.id, projectState);
+
+            const selectedProjects = Array.from(checkedIds)
+                .map((id) => projectsMap.get(id))
+                .filter(Boolean);
+
+            if (selectedProjects.length === 0 && !includeBaselines) {
+                showToast('Select at least one project or include baselines.');
+                return;
+            }
+
+            const payload = {
+                format: 'estimating-pwa-backup',
+                version: 1,
+                exportedAt: new Date().toISOString(),
+                projects: selectedProjects,
+                templates: includeBaselines ? savedTemplatesIndex : []
+            };
+
+            const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+            triggerBlobDownload(blob, `estimating-pwa-backup-${formatDateStamp()}.json`);
+            closeExportModal();
+
+            const parts = [];
+            if (selectedProjects.length > 0) parts.push(`${selectedProjects.length} project${selectedProjects.length === 1 ? '' : 's'}`);
+            if (includeBaselines) parts.push(`${savedTemplatesIndex.length} baseline${savedTemplatesIndex.length === 1 ? '' : 's'}`);
+            showToast(`Exported ${parts.join(' and ')}.`);
         }
 
         function renderClientBid() {
@@ -2014,11 +2730,55 @@
                     if (Number.isInteger(idx)) deleteLaborRate(idx);
                 });
             }
+
+            const newProjectModal = document.getElementById('newProjectModal');
+            if (newProjectModal) {
+                newProjectModal.addEventListener('click', (e) => {
+                    const delBtn = e.target.closest('button[data-delete-template-id]');
+                    if (delBtn) {
+                        deleteSavedTemplate(delBtn.dataset.deleteTemplateId);
+                        return;
+                    }
+                    const tplBtn = e.target.closest('button[data-new-template-id]');
+                    if (tplBtn) {
+                        closeNewProjectModal();
+                        createProjectFromTemplate(tplBtn.dataset.newTemplateId);
+                        return;
+                    }
+                    const optBtn = e.target.closest('button[data-new-option]');
+                    if (optBtn) {
+                        const opt = optBtn.dataset.newOption;
+                        closeNewProjectModal();
+                        if (opt === 'blank') createNewBlankProject();
+                        else if (opt === 'sample') loadProject2WithRoofingExample(true);
+                        else if (opt === 'standard') createProjectFromStandard();
+                    }
+                });
+            }
+
+            const emptyStateSnapshots = document.getElementById('emptyStateSnapshots');
+            if (emptyStateSnapshots) {
+                emptyStateSnapshots.addEventListener('click', (e) => {
+                    const btn = e.target.closest('button[data-empty-template-id]');
+                    if (!btn) return;
+                    createProjectFromTemplate(btn.dataset.emptyTemplateId);
+                });
+            }
+
+            const exportProjectsList = document.getElementById('exportProjectsList');
+            if (exportProjectsList) {
+                exportProjectsList.addEventListener('change', (e) => {
+                    if (e.target.matches('input[data-export-project-id]')) {
+                        updateExportToggleAllLabel();
+                    }
+                });
+            }
         }
 
         window.onload = async function() {
             initTheme();
             initDelegatedListeners();
+            await loadSavedTemplates();
             const restored = await restoreOfflineState();
             if (!restored) loadProject2WithRoofingExample(false);
             else renderWorkspace(false);
