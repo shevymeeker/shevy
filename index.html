@@ -3,16 +3,16 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <title>Estimating-pwa</title>
+    <title>Easy Estimates</title>
 
     <meta name="description" content="Recursive construction cost estimator with offline storage and printable bid sheets.">
     <meta name="theme-color" content="#0e0e10" media="(prefers-color-scheme: dark)">
     <meta name="theme-color" content="#f5f4ef" media="(prefers-color-scheme: light)">
-    <meta name="application-name" content="Estimating-pwa">
+    <meta name="application-name" content="Easy Estimates">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <meta name="apple-mobile-web-app-title" content="Estimating-pwa">
+    <meta name="apple-mobile-web-app-title" content="Easy Estimates">
 
     <link rel="manifest" href="./manifest.json">
     <link rel="icon" type="image/svg+xml" href="./icon.svg">
@@ -181,7 +181,7 @@
                     <span class="w-2.5 h-2.5 rounded-full bg-signal"></span>
                 </div>
                 <div class="flex flex-col min-w-0">
-                    <span class="text-[10px] font-semibold uppercase tracking-[0.14em] text-[#6b6b73] dark:text-[#8a8a93] leading-none">Estimating-pwa</span>
+                    <span class="text-[10px] font-semibold uppercase tracking-[0.14em] text-[#6b6b73] dark:text-[#8a8a93] leading-none">Easy Estimates</span>
                     <input id="projectNameInput" type="text" value="Untitled Estimate" aria-label="Project Name"
                         class="bg-transparent font-semibold text-sm text-[#141416] dark:text-[#f4f3ee] focus:bg-black/5 dark:focus:bg-white/5 focus:outline-none px-1.5 -ml-1.5 py-0.5 rounded-md w-40 sm:w-56 truncate transition"
                         oninput="updateProjectMeta('name', this.value)" placeholder="Project Name">
@@ -223,7 +223,7 @@
             </div>
 
             <div class="flex items-center gap-1.5">
-                <button id="headerInstallBtn" onclick="triggerInstallPrompt()" class="hidden px-2.5 py-1.5 text-xs font-semibold rounded-lg bg-signal hover:bg-signal/90 text-white transition flex items-center gap-1.5" aria-label="Install Estimating-pwa">
+                <button id="headerInstallBtn" onclick="triggerInstallPrompt()" class="hidden px-2.5 py-1.5 text-xs font-semibold rounded-lg bg-signal hover:bg-signal/90 text-white transition flex items-center gap-1.5" aria-label="Install Easy Estimates">
                     <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
                     <span>Install</span>
                 </button>
@@ -402,7 +402,7 @@
                     <table class="w-full text-xs border-collapse" id="clientBidTable"></table>
 
                     <div class="mt-10 pt-5 border-t border-black/10 flex items-center justify-between text-[10px] text-[#6b6b73]">
-                        <span class="uppercase tracking-[0.16em] font-medium">Estimating-pwa</span>
+                        <span class="uppercase tracking-[0.16em] font-medium">Easy Estimates</span>
                         <span id="docScopeLabel" class="mono"></span>
                     </div>
                 </div>
@@ -572,7 +572,7 @@
                 <svg class="w-4 h-4 text-signal" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg>
             </div>
             <div class="flex-1 min-w-0 text-[11px] leading-snug text-[#141416] dark:text-[#f4f3ee]">
-                <span class="font-semibold block">Install Estimating-pwa</span>
+                <span class="font-semibold block">Install Easy Estimates</span>
                 <span class="text-[#6b6b73] dark:text-[#8a8a93]">Tap <strong class="font-semibold text-[#141416] dark:text-[#f4f3ee]">Share</strong> then <strong class="font-semibold text-[#141416] dark:text-[#f4f3ee]">Add to Home Screen</strong>.</span>
             </div>
             <button type="button" onclick="dismissIosInstallHint()" aria-label="Dismiss install hint"
@@ -590,7 +590,7 @@
         const TEMPLATES_KEY = 'estimating_pwa_templates_v1';
         const THEME_KEY = 'estimating_pwa_theme_v1';
         const IOS_HINT_DISMISSED_KEY = 'estimating_pwa_ios_hint_dismissed_v1';
-        const IDB_NAME = 'Estimating-pwa';
+        const IDB_NAME = 'Easy Estimates';
         const IDB_VERSION = 2;
         const IDB_STORE = 'projects';
         const IDB_TEMPLATES_STORE = 'templates';
@@ -851,7 +851,7 @@
         };
 
         const windowTabId = Math.random().toString(36).slice(2, 10);
-        const syncChannel = ('BroadcastChannel' in window) ? new BroadcastChannel('estimating-pwa-channel') : null;
+        const syncChannel = ('BroadcastChannel' in window) ? new BroadcastChannel('Easy Estimates-channel') : null;
         if (syncChannel) {
             syncChannel.onmessage = (event) => {
                 const msg = event.data;
@@ -894,7 +894,7 @@
             }
 
             if (protocolUri) {
-                const cleaned = protocolUri.replace(/^web\+estimating-pwa:\/*/i, '').trim();
+                const cleaned = protocolUri.replace(/^web\+Easy Estimates:\/*/i, '').trim();
                 const [route, arg] = cleaned.split('/');
                 const normalizedRoute = (route || '').toLowerCase();
                 if (normalizedRoute === 'new') {
@@ -951,14 +951,14 @@
             const { totalBid } = calculateFinancials();
             const clientSuffix = projectState.clientName ? ` (${projectState.clientName})` : '';
             const summaryText = `${projectState.name || 'Estimate'}${clientSuffix} - Total Bid: ${formatCurrency(totalBid, 2)}`;
-            const jsonFilename = `${(projectState.name || 'estimate').replace(/\s+/g, '_')}.estimating-pwa.json`;
+            const jsonFilename = `${(projectState.name || 'estimate').replace(/\s+/g, '_')}.Easy Estimates.json`;
             const jsonFile = new File([JSON.stringify(projectState, null, 2)], jsonFilename, { type: 'application/json' });
 
             if (navigator.share) {
                 try {
                     const shareData = (navigator.canShare && navigator.canShare({ files: [jsonFile] }))
-                        ? { title: 'Estimating-pwa', text: summaryText, files: [jsonFile] }
-                        : { title: 'Estimating-pwa', text: summaryText };
+                        ? { title: 'Easy Estimates', text: summaryText, files: [jsonFile] }
+                        : { title: 'Easy Estimates', text: summaryText };
                     await navigator.share(shareData);
                     return;
                 } catch (err) {
@@ -1088,7 +1088,7 @@
             pwaState.deferredPrompt = null;
             pwaState.isStandalone = true;
             updateInstallButton();
-            showToast('Estimating-pwa installed.');
+            showToast('Easy Estimates installed.');
         });
 
         window.matchMedia('(display-mode: standalone)').addEventListener('change', (e) => {
@@ -2151,7 +2151,7 @@
                 }
 
                 const isBundle = (
-                    parsed.format === 'estimating-pwa-backup' ||
+                    parsed.format === 'Easy Estimates-backup' ||
                     Array.isArray(parsed.projects) ||
                     Array.isArray(parsed.templates)
                 );
@@ -2366,7 +2366,7 @@
         function exportCurrentProjectJson() {
             flushPendingPersist();
             const blob = new Blob([JSON.stringify(projectState, null, 2)], { type: 'application/json' });
-            triggerBlobDownload(blob, `${(projectState.name || 'estimate').replace(/\s+/g, '_')}.estimating-pwa.json`);
+            triggerBlobDownload(blob, `${(projectState.name || 'estimate').replace(/\s+/g, '_')}.Easy Estimates.json`);
             closeExportModal();
             showToast('Exported current project.');
         }
@@ -2377,13 +2377,13 @@
                 return;
             }
             const payload = {
-                format: 'estimating-pwa-backup',
+                format: 'Easy Estimates-backup',
                 version: 1,
                 exportedAt: new Date().toISOString(),
                 templates: savedTemplatesIndex
             };
             const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
-            triggerBlobDownload(blob, `estimating-pwa-baselines-${formatDateStamp()}.json`);
+            triggerBlobDownload(blob, `Easy Estimates-baselines-${formatDateStamp()}.json`);
             closeExportModal();
             showToast(`Exported ${savedTemplatesIndex.length} baseline${savedTemplatesIndex.length === 1 ? '' : 's'}.`);
         }
@@ -2410,7 +2410,7 @@
             }
 
             const payload = {
-                format: 'estimating-pwa-backup',
+                format: 'Easy Estimates-backup',
                 version: 1,
                 exportedAt: new Date().toISOString(),
                 projects: selectedProjects,
@@ -2418,7 +2418,7 @@
             };
 
             const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
-            triggerBlobDownload(blob, `estimating-pwa-backup-${formatDateStamp()}.json`);
+            triggerBlobDownload(blob, `Easy Estimates-backup-${formatDateStamp()}.json`);
             closeExportModal();
 
             const parts = [];
@@ -2445,7 +2445,7 @@
             const depthRadio = document.querySelector('input[name="clientDepth"]:checked');
             const maxClientDepth = depthRadio ? parseInt(depthRadio.value, 10) : 2;
             const useColorDivisions = document.getElementById('clientColorDivisions')?.checked ?? false;
-            const scopeNames = { 1: 'Division Summary', 2: 'Task Breakdown', 99: 'Full Itemized Detail' };
+            const scopeNames = { 1: '.', 2: '..', 99: '...' };
             const scopeLabel = document.getElementById('docScopeLabel');
             if (scopeLabel) scopeLabel.textContent = scopeNames[maxClientDepth] || '';
 
